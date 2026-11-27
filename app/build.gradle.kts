@@ -11,8 +11,8 @@ android {
         applicationId = "app.yoink.tv"
         minSdk = 28
         targetSdk = 34
-        versionCode = 5
-        versionName = "0.2.0"
+        versionCode = 6
+        versionName = "0.3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += (System.getenv("YOINK_TV_ABIS")?.split(",") ?: listOf("armeabi-v7a", "arm64-v8a")) }
     }

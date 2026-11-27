@@ -1,8 +1,13 @@
-# TV build verification — 0.2.0
+# TV build verification — 0.3.0
 
 Tested 27 November 2026 on the physical TCL_32V5D-UK (AFTTIFB900, Fire OS 14 / API 34, ARMv7 apps).
 
 Passed:
+
+- TV keypad fixture tests: movie Play selected on entry; two Select presses from a catalogue card to playback; catalogue/card/scroll restoration; first search result; stable Save toggle focus; first source Play; selected picker; next unwatched episode; season selection; cancellation during source connection.
+- Autoplay fixtures: next episode, season boundary, active episode focus after returning from playback, preference disabled, future episode boundary, and cancellation while resolving the next title.
+- Physical TCL: all three PlayerUxTest cases passed. Real catalogue navigation selected Play with no arrow presses and restored the originating title on Back. The six icons, focus order, all forward/reverse scan speeds, direct captions, Back cancellation, default Minimise, Stop with buffer cleanup and natural completion/autoplay-event delivery passed. A lifecycle callback into a released player was found during testing and fixed.
+- Phone browser regression checks remain green in all four tested portrait/landscape viewports.
 
 - Release Kotlin/Android compilation, six unit tests and Android lint with no errors.
 - Full-file torrent/web media download paths and FFmpeg dependency removed; download requests rejected before source retrieval. No download actions remain in movie/episode/source/link/library views.

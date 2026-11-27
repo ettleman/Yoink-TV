@@ -5,3 +5,4 @@ local.properties
 *.jks
 signing.properties
 .DS_Store
+node_modules

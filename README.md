@@ -38,9 +38,11 @@ The controller binds to the TV's private IPv4 address on port 8787 while its Yoi
 
 ## TV remote
 
-Direction buttons move; Select opens or plays. Back from full-window playback leaves video in the mini player. The play icon at the top right returns to full-window playback. Back closes a panel/dialog before navigating back; Back on Home offers Quit.
+Direction buttons move; Select opens or plays. Back during full-window playback offers Minimise or Stop stream; Minimise is selected first. Back again dismisses the choice and keeps watching. Stop stream also clears the temporary buffer. The play icon at the top right returns to full-window playback. Back closes a panel/dialog before navigating back; Back on Home offers Quit.
 
-Play/Pause works in either player size. With player controls hidden, Left/Right skip ten seconds and Select toggles playback. Menu opens audio/captions/speed settings during playback, and Settings while browsing.
+Play/Pause works in either player size. With player controls hidden, Left/Right skip ten seconds and Select toggles playback. The six icon controls are Rewind, Play/Pause, Fast forward, Captions, Mini player and Close. Rewind/forward cycle through 2×, 4× and 8× scanning; Play resumes normal playback. These are bounded, seek-based scan speeds, including reverse, rather than a download or negative decoder rate. Menu retains audio tracks, playback speed, subtitle timing and source switching. On an episode card, Menu opens its options.
+
+Movie details select Play automatically. Series select Continue or the next unwatched episode; search/filter results select their first title. Back restores the catalogue card and scroll position. Dialogs focus the current choice or primary action; closing them restores the opener. The next released episode autoplays by default, including across seasons. Future episodes are not skipped; the preference remains in Settings.
 
 ## Build
 
@@ -57,11 +59,15 @@ Set `YOINK_TV_ABIS=armeabi-v7a` for the smaller TCL installer; leave it unset fo
 
 `PlaybackSafetyTest` checks source matching and HTTP ranges. `StreamWindowTest` checks piece-window bounds. `BoundedStreamingTest` exercises an 8 GiB generated torrent with less free device space: exact ranges near the beginning/middle/end, backward reads, bounded storage, native picture/audio, pause/seek and cleanup.
 
+`PlayerUxTest` exercises the actual TCL keypad: six icon controls, focus order, forward/reverse scan speeds, captions, Back cancellation, Minimise/Stop with buffer cleanup, natural-ending completion/event delivery, and Play being selected on opening a real catalogue title. It intercepts the Play activation during catalogue testing instead of retrieving real film sources.
+
 `PhoneRemoteTest` checks authorization, foreign-origin/unsupported-action rejection, disabled downloads, private-file isolation, HTTP-driven native play/pause/seek/stop, QR decoding from the real TV screen, and legacy-file removal without losing library data.
 
 Supply generated test media using `YOINK_TV_FIXTURE_HOST=<LAN-IP> node scripts/serve-large-fixture.mjs <clip.mp4>`, then pass its `/fixture.torrent` and `/video.mp4` as `fixtureUrl` and `sourceUrl`. For phone/native playback tests use `/clip.mp4` as `sourceUrl`. Set `YOINK_TV_TEST_BUILD_TYPE=release` to instrument a signed release. Private LAN web-seed access is enabled in instrumentation only; production retains libtorrent's SSRF protection.
 
 For phone layout and interaction checks, run `npm install` in `scripts`, `npx playwright install webkit`, and `npm run check-phone-remote`. It uses generated catalogue fixtures and checks 320/390/430-pixel portrait layouts and 852-pixel landscape, search, TV play/transport, future episodes, source panels, pairing persistence and horizontal containment. Test artifacts default to `/tmp/yoink-phone-remote-tests`.
+
+Run `npm run check-tv-navigation` in `scripts` for the desktop TV WebView layout and keypad fixture tests, including autoplay across seasons and cancellation.
 
 See [VALIDATION.md](VALIDATION.md) for results and limits.
 
