@@ -1,6 +1,6 @@
-# Initial TV build verification
+# TV build verification
 
-Tested 27 November 2026 with an Android 14 / API 34 ARM64 emulator at 1920 × 1080. This is not a physical TCL television test.
+Tested 27 November 2026 on a physical TCL_32V5D-UK (AFTTIFB900, Fire OS 14 / API 34, ARMv7 app environment) and an Android 14 / API 34 ARM64 emulator at 1920 × 1080.
 
 Passed:
 
@@ -18,6 +18,17 @@ Passed:
 - Multi-provider source search. The Pirate Bay and Kickass responded during testing. YTS returned no matches for the test query. 1337x returned HTTP 403, which was reported in the sources panel.
 - Release installer signature verification, API 34 target and both ARM ABIs.
 
-Not verified on physical hardware: TCL remote/keyboard quirks, HDMI/TV audio output, hardware decoder choices, prolonged downloads and TV sleep/power management. App state is independent from the desktop edition. See README for the feature scope of this first TV build.
+Physical TCL streaming checks passed:
+
+- Signed ARMv7 release installed over the existing app without clearing app data.
+- An 8 GiB virtual torrent played with native video and audio output counters advancing, despite the TV having less than 1 GiB free.
+- Exact HTTP range bytes at zero, 70 MiB, the end of the 8 GiB file, and backwards to 2 MiB.
+- Native transient piece storage stayed within the 32 MiB window plus a 4 MiB allowance for metadata/headers. No saved film file was created.
+- Pause, seek to 15 seconds and continued playback.
+- Stop removed the stream row and transient buffer directory.
+- Direct generated MP4 playback independently passed picture/audio and seeking.
+- The saved-download regression still passed on the ARM64 emulator, including complete-file integrity and audio.
+
+Not exhaustively verified: every TCL remote/keyboard variation, subjective speaker output, all media codecs, prolonged film-length sessions and TV sleep/power management. App state is independent from the desktop edition. See README for the feature scope of this first TV build.
 
 Local network fixture settings exist only inside the instrumentation test. The release app retains libtorrent's private-address web-seed protection. Its runtime has no connection to the test computer or desktop Yoink.

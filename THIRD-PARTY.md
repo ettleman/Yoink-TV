@@ -14,6 +14,7 @@ The TV app's Gradle files pin all direct binary dependencies. No desktop Yoink h
 | OkHttp | 4.12.0 | Apache 2.0 | https://github.com/square/okhttp/tree/parent-4.12.0 |
 | jsoup | 1.18.3 | MIT | https://github.com/jhy/jsoup/tree/jsoup-1.18.3 |
 | NanoHTTPD | 2.3.1 | BSD 3-Clause | https://github.com/NanoHttpd/nanohttpd/tree/nanohttpd-project-2.3.1 |
+| JNA | 5.17.0 | Apache 2.0 (chosen dual-licence option) | https://github.com/java-native-access/jna/tree/5.17.0 |
 | Kotlin / AndroidX | see Gradle dependency report | Apache 2.0 | https://github.com/JetBrains/kotlin, https://android.googlesource.com/platform/frameworks/support |
 
 The release source archive includes the TV application and its Gradle wrapper, exact direct dependency coordinates, tests and build scripts. The youtubedl-android 0.18.1 source archive is included beside the installer, with its native build scripts and component-source instructions. Native library replacements can be supplied through the Gradle dependencies and rebuilt into an APK. Release code is not obfuscated. Rebuilding for personal modification does not require the distributor's private signing key.

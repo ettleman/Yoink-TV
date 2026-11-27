@@ -6,14 +6,15 @@ layout.buildDirectory.set(file(System.getenv("YOINK_TV_BUILD_DIR") ?: "${gradle.
 android {
     namespace = "app.yoink.tv"
     compileSdk = 36
+    testBuildType = System.getenv("YOINK_TV_TEST_BUILD_TYPE") ?: "debug"
     defaultConfig {
         applicationId = "app.yoink.tv"
         minSdk = 28
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 3
+        versionName = "0.1.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
+        ndk { abiFilters += (System.getenv("YOINK_TV_ABIS")?.split(",") ?: listOf("armeabi-v7a", "arm64-v8a")) }
     }
     signingConfigs {
         create("release") {
@@ -42,6 +43,7 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("org.jsoup:jsoup:1.18.3")
     implementation("org.nanohttpd:nanohttpd:2.3.1")
+    implementation("net.java.dev.jna:jna:5.17.0@aar")
     implementation("io.github.junkfood02.youtubedl-android:library:0.18.1")
     implementation("io.github.junkfood02.youtubedl-android:ffmpeg:0.18.1")
     testImplementation("junit:junit:4.13.2")

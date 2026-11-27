@@ -330,6 +330,6 @@ class MainActivity : Activity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); if (!hasFocus && ::controls.isInitialized) { handler.removeCallbacks(hideControls); controls.visibility = View.GONE } }
     override fun onStop() { saveProgress(); wasPlaying = player?.isPlaying == true; player?.pause(); super.onStop() }
     override fun onResume() { super.onResume(); if (wasPlaying && playerOpen) { player?.play(); wasPlaying = false } }
-    override fun onDestroy() { handler.removeCallbacksAndMessages(null); saveProgress(); player?.stop(); player?.detachViews(); player?.release(); vlc?.release(); web.removeJavascriptInterface("Yoink"); web.destroy(); super.onDestroy() }
+    override fun onDestroy() { handler.removeCallbacksAndMessages(null); saveProgress(); player?.stop(); val id = mediaInfo.optString("jobId"); app.transfers.get(id)?.snapshot()?.takeIf { it.optString("mode") == "stream" }?.let { app.transfers.pause(id) }; player?.detachViews(); player?.release(); vlc?.release(); web.removeJavascriptInterface("Yoink"); web.destroy(); super.onDestroy() }
     private fun clock(ms: Long): String { val seconds = ms.coerceAtLeast(0) / 1000; return if (seconds >= 3600) "%d:%02d:%02d".format(seconds / 3600, seconds / 60 % 60, seconds % 60) else "%d:%02d".format(seconds / 60, seconds % 60) }
 }

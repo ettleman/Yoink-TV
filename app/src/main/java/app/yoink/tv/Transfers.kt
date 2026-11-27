@@ -17,9 +17,10 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.CompletableFuture
 
 class Transfers(private val app: YoinkApp) {
-    data class Job(val data: JSONObject, @Volatile var handle: TorrentHandle? = null, @Volatile var cancelled: Boolean = false, @Volatile var touched: Long = System.currentTimeMillis()) {
+    data class Job(val data: JSONObject, @Volatile var handle: TorrentHandle? = null, @Volatile var cancelled: Boolean = false, @Volatile var touched: Long = System.currentTimeMillis(), @Volatile var streaming: TorrentStream? = null) {
         @Synchronized fun snapshot() = JSONObject(data.toString())
         @Synchronized fun set(vararg pairs: kotlin.Pair<String, Any?>) { pairs.forEach { data.put(it.first, it.second ?: JSONObject.NULL) } }
         val id get() = data.getString("id")
@@ -31,13 +32,24 @@ class Transfers(private val app: YoinkApp) {
     val directory = File(app.filesDir, "Media").also { it.mkdirs() }
     private val server by lazy { PieceServer(this).also { it.start(60_000, true) } }
     @Volatile private var youtubeReady = false
+    @Volatile private var streamCleanup = CompletableFuture.completedFuture<Void>(null)
+    @Volatile internal var testAllowLocalStreamSeeds = false
 
     init {
         app.store.arrayAt("transfers").objects().forEach { value ->
+            if (value.optString("mode") == "stream") {
+                // Previous versions kept whole-film streaming caches in Media.
+                // Remove only transient streams; explicit saved downloads remain intact.
+                val id = value.optString("id")
+                if (id.matches(Regex("[a-fA-F0-9-]{36}"))) File(directory, id).deleteRecursively()
+                return@forEach
+            }
             val state = value.optString("state")
             if (state !in listOf("complete", "failed", "cancelled")) value.put("state", "paused")
             jobs[value.getString("id")] = Job(value)
         }
+        File(app.cacheDir, "Streams").deleteRecursively()
+        persist()
         scheduler.scheduleWithFixedDelay({ runCatching { tick() } }, 1, 1, TimeUnit.SECONDS)
     }
     fun list() = JSONArray(jobs.values.map { it.snapshot() }.sortedByDescending { it.optLong("created") })
@@ -45,7 +57,7 @@ class Transfers(private val app: YoinkApp) {
     fun hasTasks() = jobs.isNotEmpty()
     @Synchronized private fun persist() = app.store.put("transfers", list())
     fun startService() = app.startForegroundService(Intent(app, TransferService::class.java))
-    fun add(args: JSONObject): JSONObject {
+    @Synchronized fun add(args: JSONObject): JSONObject {
         var uri = args.optString("uri").trim()
         val source = args.optJSONObject("source")
         if (source != null) uri = app.catalog.resolve(source)
@@ -65,12 +77,13 @@ class Transfers(private val app: YoinkApp) {
         val magnet = uri.startsWith("magnet:") || info != null
         if (uri.startsWith("magnet:")) AddTorrentParams.parseMagnetUri(uri)
         val hash = info?.infoHashes()?.best?.toHex() ?: if (magnet) AddTorrentParams.parseMagnetUri(uri).infoHashes.best.toHex() else ""
-        val existing = jobs.values.firstOrNull { it.snapshot().optString("hash") == hash && hash.isNotBlank() && it.snapshot().optString("state") != "cancelled" }
+        val mode = if (args.optString("mode") == "stream") "stream" else "download"
+        val existing = jobs.values.firstOrNull { it.snapshot().optString("hash") == hash && hash.isNotBlank() && it.snapshot().optString("mode") == mode && it.snapshot().optString("state") != "cancelled" }
         if (existing != null) {
-            if (args.optString("mode") == "download") existing.set("mode" to "download")
             if (existing.snapshot().optString("state") in listOf("paused", "failed")) resume(existing.id)
             return existing.snapshot()
         }
+        if (mode == "stream") jobs.values.filter { it.snapshot().optString("mode") == "stream" }.forEach { endStream(it, true) }
         val id = UUID.randomUUID().toString()
         if (torrentFile != null) File(File(directory, id).also { it.mkdirs() }, "source.torrent").writeBytes(torrentFile)
         val meta = args.optJSONObject("meta") ?: JSONObject()
@@ -78,8 +91,30 @@ class Transfers(private val app: YoinkApp) {
         jobs[id] = job
         persist()
         startService()
-        app.io.execute { runCatching { if (magnet) startTorrent(job) else startWeb(job) }.onFailure { fail(job, it) } }
+        app.io.execute { runCatching { if (magnet && mode == "stream") startStream(job) else if (magnet) startTorrent(job) else startWeb(job) }.onFailure { fail(job, it) } }
         return job.snapshot()
+    }
+    private fun startStream(job: Job) {
+        streamCleanup.get(30, TimeUnit.SECONDS)
+        if (job.cancelled) return
+        val metadata = File(File(directory, job.id), "source.torrent").takeIf { it.isFile }
+        val stream = TorrentStream(job, File(app.cacheDir, "Streams/${job.id}"), metadata)
+        stream.testAllowLocalWebSeeds = testAllowLocalStreamSeeds
+        job.streaming = stream
+        stream.open(job.snapshot().optInt("fileIndex", -1))
+    }
+    @Synchronized private fun endStream(job: Job, remove: Boolean) {
+        job.cancelled = true
+        val stream = job.streaming
+        val previous = streamCleanup
+        streamCleanup = CompletableFuture.runAsync({
+            runCatching { previous.get(30, TimeUnit.SECONDS) }
+            stream?.close()
+            File(app.cacheDir, "Streams/${job.id}").deleteRecursively()
+            if (remove) File(directory, job.id).deleteRecursively()
+        }, app.io)
+        if (remove) jobs.remove(job.id)
+        persist()
     }
     private fun startTorrent(job: Job) {
         val folder = File(directory, job.id).also { it.mkdirs() }
@@ -135,6 +170,7 @@ class Transfers(private val app: YoinkApp) {
     }
     fun chooseFile(args: JSONObject): JSONObject {
         val job = jobs[args.getString("id")] ?: error("Download was removed.")
+        job.streaming?.let { it.choose(args.getInt("index")); return job.snapshot() }
         selectFile(job, args.getInt("index"))
         return job.snapshot()
     }
@@ -153,6 +189,10 @@ class Transfers(private val app: YoinkApp) {
         var changed = false
         jobs.values.forEach { job ->
             val data = job.snapshot()
+            if (data.optString("mode") == "stream") {
+                if (!job.cancelled && data.optString("state") != "failed") runCatching { job.streaming?.update() }.onFailure { fail(job, it) }
+                return@forEach
+            }
             val handle = job.handle
             if (handle == null || job.cancelled || data.optString("state") in listOf("paused", "failed", "cancelled")) return@forEach
             try {
@@ -177,6 +217,7 @@ class Transfers(private val app: YoinkApp) {
     }
     fun pause(id: String) {
         val job = jobs[id] ?: return
+        if (job.snapshot().optString("mode") == "stream") { endStream(job, true); return }
         job.cancelled = true
         job.handle?.pause()
         if (job.snapshot().optString("kind") == "web") runCatching { YoutubeDL.getInstance().destroyProcessById(id) }
@@ -191,7 +232,8 @@ class Transfers(private val app: YoinkApp) {
         startService()
         app.io.execute {
             runCatching {
-                if (job.snapshot().optString("kind") == "web") startWeb(job)
+                if (job.snapshot().optString("mode") == "stream") startStream(job)
+                else if (job.snapshot().optString("kind") == "web") startWeb(job)
                 else if (job.handle != null && job.snapshot().optInt("fileIndex", -1) >= 0) { job.handle?.resume(); job.set("state" to "downloading") }
                 else startTorrent(job)
             }.onFailure { fail(job, it) }
@@ -200,6 +242,7 @@ class Transfers(private val app: YoinkApp) {
     }
     fun remove(id: String) {
         val job = jobs[id] ?: return
+        if (job.snapshot().optString("mode") == "stream") { endStream(job, true); return }
         pause(id)
         job.handle?.let { session.remove(it) }
         jobs.remove(id)
@@ -209,8 +252,10 @@ class Transfers(private val app: YoinkApp) {
     }
     private fun fail(job: Job, error: Throwable) {
         if (job.cancelled) return
+        android.util.Log.e("Yoink", "Transfer failed (${job.snapshot().optString("mode")})", error)
         job.handle?.pause()
         job.set("state" to "failed", "error" to (error.message ?: "Download failed. Try a different source."), "rate" to 0)
+        if (job.snapshot().optString("mode") == "stream") endStream(job, false)
         persist()
     }
     @Synchronized private fun youtube() {
@@ -252,6 +297,15 @@ class Transfers(private val app: YoinkApp) {
         while (!job.cancelled && System.currentTimeMillis() - start < 125_000) {
             val data = job.snapshot()
             if (data.optString("state") == "failed") error(data.optString("error"))
+            if (data.optString("mode") == "stream") {
+                val transient = job.streaming
+                if (transient?.ready() == true) {
+                    transient.read(0, ByteArray(1), 0, 1) { job.cancelled }
+                    return json("url" to "http://127.0.0.1:${server.listeningPort}/video/${job.id}", "job" to job.snapshot())
+                }
+                Thread.sleep(100)
+                continue
+            }
             val path = data.optString("file")
             if (path.isNotBlank() && data.optLong("size") > 0) {
                 if (data.optString("state") == "complete") return json("url" to android.net.Uri.fromFile(File(path)).toString(), "job" to data)
@@ -264,7 +318,8 @@ class Transfers(private val app: YoinkApp) {
             }
             Thread.sleep(300)
         }
-        error(if (job.cancelled) "Download is paused." else "The opening video buffer could not be downloaded. Try another source.")
+        val data = job.snapshot()
+        error(if (data.optString("state") == "failed") data.optString("error") else if (job.cancelled) "Playback stopped." else "The opening video buffer could not be downloaded. Try another source.")
     }
     fun get(id: String) = jobs[id]
     fun close() { jobs.values.forEach { pause(it.id) }; if (session.isRunning) session.stop(); server.stop(); scheduler.shutdown() }
@@ -278,17 +333,32 @@ private class PieceServer(private val transfers: Transfers) : NanoHTTPD("127.0.0
         val data = job.snapshot()
         val file = File(data.optString("file"))
         val total = data.optLong("size")
-        if (total <= 0 || !file.isFile) return newFixedLengthResponse(Response.Status.SERVICE_UNAVAILABLE, "text/plain", "Buffering")
+        val streaming = job.streaming
+        if (total <= 0 || (streaming == null && !file.isFile)) return newFixedLengthResponse(Response.Status.SERVICE_UNAVAILABLE, "text/plain", "Buffering")
         val range = ByteRange.parse(session.headers["range"], total)
         if (range == null) return newFixedLengthResponse(Response.Status.RANGE_NOT_SATISFIABLE, "text/plain", "Invalid range").also { it.addHeader("Content-Range", "bytes */$total") }
         val partial = session.headers["range"] != null
-        transfers.prioritize(job, range.first)
-        val input: InputStream = if (session.method == Method.HEAD) ByteArrayInputStream(ByteArray(0)) else PieceInput(job, file, range.first, range.last, transfers)
+        if (streaming == null) transfers.prioritize(job, range.first)
+        val input: InputStream = if (session.method == Method.HEAD) ByteArrayInputStream(ByteArray(0)) else if (streaming != null) StreamInput(streaming, range.first, range.last) else PieceInput(job, file, range.first, range.last, transfers)
         return newFixedLengthResponse(if (partial) Response.Status.PARTIAL_CONTENT else Response.Status.OK, "application/octet-stream", input, range.last - range.first + 1).also {
             it.addHeader("Accept-Ranges", "bytes"); it.addHeader("Cache-Control", "no-store")
             if (partial) it.addHeader("Content-Range", "bytes ${range.first}-${range.last}/$total")
         }
     }
+}
+
+private class StreamInput(private val stream: TorrentStream, start: Long, private val end: Long) : InputStream() {
+    private var position = start
+    @Volatile private var closed = false
+    override fun read(): Int { val one = ByteArray(1); return if (read(one, 0, 1) < 0) -1 else one[0].toInt() and 255 }
+    override fun read(bytes: ByteArray, offset: Int, length: Int): Int {
+        if (closed || position > end) return -1
+        if (length == 0) return 0
+        val count = stream.read(position, bytes, offset, minOf(length.toLong(), end - position + 1).toInt()) { closed }
+        if (count > 0) position += count
+        return count
+    }
+    override fun close() { closed = true }
 }
 
 object ByteRange {
