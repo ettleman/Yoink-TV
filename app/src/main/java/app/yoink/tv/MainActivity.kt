@@ -62,6 +62,7 @@ class MainActivity : Activity() {
     @Volatile private var tvVisible = false
     @Volatile private var remoteClosed = false
     private var phoneRemote: PhoneRemote? = null
+    private var homeQrCache: Pair<String, String>? = null
     private var airplay: AirPlayReceiver? = null
     private lateinit var resolutionBadge: TextView
     private var shownResolution = ""
@@ -458,6 +459,7 @@ class MainActivity : Activity() {
         "castInfo" -> { check(tvVisible) { "Open Yoink on the TV to cast." }; val cast = receiver(); cast.enable(); json("name" to "Yoink TV", "airplay" to true, "code" to cast.pairingCode) }
         "rotateCast" -> onMain { rotateCast(); json("ok" to true) }
         "state" -> state()
+        "phoneRemoteQr" -> homePhoneQr()
         "phoneRemote" -> { runOnUiThread { showPhoneRemote() }; json("ok" to true) }
         "control" -> onMain {
             when (args.getString("action")) {
@@ -517,13 +519,28 @@ class MainActivity : Activity() {
         }
         return phoneRemote!!.info()
     }
+    private fun phoneQrBitmap(url: String): android.graphics.Bitmap {
+        val size = 480
+        val matrix = com.google.zxing.qrcode.QRCodeWriter().encode(url, com.google.zxing.BarcodeFormat.QR_CODE, size, size, mapOf(com.google.zxing.EncodeHintType.MARGIN to 4))
+        val pixels = IntArray(size * size) { i -> if (matrix[i % size, i / size]) Color.BLACK else Color.WHITE }
+        return android.graphics.Bitmap.createBitmap(pixels, size, size, android.graphics.Bitmap.Config.ARGB_8888)
+    }
+    @Synchronized private fun homePhoneQr(): JSONObject {
+        val info = remoteInfo()
+        val url = info.getString("url")
+        if (homeQrCache?.first != url) {
+            val bitmap = phoneQrBitmap(url)
+            val image = java.io.ByteArrayOutputStream()
+            try { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, image) } finally { bitmap.recycle() }
+            homeQrCache = url to "data:image/png;base64,${android.util.Base64.encodeToString(image.toByteArray(), android.util.Base64.NO_WRAP)}"
+        }
+        return json("image" to homeQrCache!!.second)
+    }
     private fun showPhoneRemote() {
         app.io.execute {
             try {
                 val info = remoteInfo()
-                val matrix = com.google.zxing.qrcode.QRCodeWriter().encode(info.getString("url"), com.google.zxing.BarcodeFormat.QR_CODE, 480, 480, mapOf(com.google.zxing.EncodeHintType.MARGIN to 4))
-                val pixels = IntArray(480 * 480) { i -> if (matrix[i % 480, i / 480]) Color.BLACK else Color.WHITE }
-                val bitmap = android.graphics.Bitmap.createBitmap(pixels, 480, 480, android.graphics.Bitmap.Config.ARGB_8888)
+                val bitmap = phoneQrBitmap(info.getString("url"))
                 runOnUiThread {
                     pairingDialog?.dismiss()
                     val column = LinearLayout(this).also { it.orientation = LinearLayout.VERTICAL; it.gravity = Gravity.CENTER; it.setPadding(dp(24), dp(8), dp(24), dp(8)) }

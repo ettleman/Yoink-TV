@@ -171,3 +171,13 @@ select { padding:9px 16px; font-size:13px; max-width:180px; min-height:38px; } o
 .phone-download{padding:12px 0;min-width:0}.phone-download h3,.phone-download p{overflow-wrap:anywhere}.phone-download .progress{margin:12px 0}.download-save{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:10px 18px;border-radius:24px;text-decoration:none;color:#10171b;background:#b2e9db;font-weight:650}.download-save svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8}.phone-remote #remoteRotate{font-size:12px;padding:8px}.phone-remote .remote-playing{gap:8px}.phone-remote .remote-playing strong{flex:1;min-width:0}.phone-remote #phoneDownloads{min-width:0}
 
 .airplay-code{font-size:36px!important;font-weight:750;letter-spacing:8px;color:var(--accent);margin:12px 0 20px}
+
+/* Keep the focus target fixed while its scannable card expands over the page. */
+.home-qr{position:absolute;top:10px;left:12px;width:66px;height:66px;min-height:0;padding:0;border:0;border-radius:10px;background:transparent;z-index:6;overflow:visible}
+.home-qr .qr-card{position:absolute;top:0;left:0;display:flex;flex-direction:column;width:66px;padding:4px;border-radius:10px;background:#fff;color:#13201e;box-shadow:0 5px 20px #0005;transition:width .18s ease,box-shadow .18s ease;pointer-events:none}
+.home-qr img{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated;border-radius:0}
+.home-qr .qr-placeholder{height:58px;display:flex;align-items:center;justify-content:center}
+.home-qr .qr-help{display:flex;flex-direction:column;gap:4px;white-space:normal;text-align:center;font-size:12px;line-height:1.35;max-height:0;overflow:hidden;opacity:0;transition:opacity .12s ease,max-height .18s ease}
+.home-qr:focus .qr-card{width:220px;width:clamp(140px,calc(50vw - 208px),220px);box-shadow:0 0 0 3px var(--mint),0 14px 40px #0009}
+.home-qr:focus .qr-help{max-height:84px;opacity:1;padding:8px 4px 10px}
+@media(prefers-reduced-motion:reduce){.home-qr .qr-card,.home-qr .qr-help{transition:none}}

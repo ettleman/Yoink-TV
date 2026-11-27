@@ -10,6 +10,9 @@
 </head>
 <body>
   <header>
+    <button id="homeRemoteQr" class="home-qr" hidden aria-label="Phone remote QR code. Select for connection help." aria-expanded="false" aria-controls="homeRemoteQrCard">
+      <span id="homeRemoteQrCard" class="qr-card"><img id="homeRemoteQrImage" alt="" hidden><span id="homeRemoteQrPlaceholder" class="qr-placeholder" aria-hidden="true"></span><span class="qr-help"><strong>Phone remote</strong><span id="homeRemoteQrHint">Connecting…</span></span></span>
+    </button>
     <nav aria-label="Main navigation" id="navigation">
       <button data-tab="home" class="nav active"></button>
       <button data-tab="explore" class="nav"></button>

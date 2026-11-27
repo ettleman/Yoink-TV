@@ -62,6 +62,7 @@ let state = {favorites:{}, episodeSaves:{}, seen:{}, progress:{}, transfers:[], 
 let page = 'home', meta = null, selectedSeason = 1, browseType = 'movie', browseQuery = '', libraryType = 'all', libraryView = 'all', browseFilter = {genre:'',year:0,order:''};
 let focusedBeforeOverlay = null, renderVersion = 0, drawerContext = null, preparing = null, playerMode = 'closed', sourceVersion = 0;
 let toastTimer, detailReturn = 'explore';
+let homeQrLoading=false, homeQrCheckedAt=0;
 function toast(message) { $('#toast').textContent = message; $('#toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => $('#toast').hidden = true, 6500); }
 async function guard(fn) { try { return await fn(); } catch (error) { if(isRemote&&/disconnected|scan the qr/i.test(error.message))$('#connection').textContent='Disconnected · Keep Yoink open on your TV'; toast(error.message); } }
 document.addEventListener('click', event => {
@@ -119,6 +120,7 @@ function focusPage(options={}) {
   const version=renderVersion;
   requestAnimationFrame(()=>{
     if(version!==renderVersion)return;
+    if(page==='home'&&document.activeElement.id==='homeRemoteQr')return;
     if(!$('#modal').hidden||!$('#drawer').hidden)return;
     const saved=options.restore?focusMemory.get(focusRoute()):null;
     if(saved){[...main.querySelectorAll('.rail,.chips')].forEach((el,i)=>el.scrollLeft=saved.strips?.[i]||0);main.scrollTop=saved.scroll||0;}
@@ -129,12 +131,27 @@ function focusPage(options={}) {
 function restoreOverlayFocus() { if(isRemote)return; if(!focusElement(focusedBeforeOverlay))focusPage({focus:focusKey(focusedBeforeOverlay),restore:true}); }
 function renderDone(focus=true,options={}) { updateBars(); main.dataset.focusRoute=focusRoute(); if(focus)focusPage(options); }
 document.addEventListener('focusin',e=>{if(main.contains(e.target)&&$('#modal').hidden&&$('#drawer').hidden)rememberFocus();});
+async function refreshHomeQr() {
+  const qr=$('#homeRemoteQr');
+  if(isRemote||!qr||page!=='home'||homeQrLoading||Date.now()-homeQrCheckedAt<30000)return;
+  homeQrLoading=true;homeQrCheckedAt=Date.now();
+  try {
+    const info=await api('phoneRemoteQr');
+    if(!info.image?.startsWith('data:image/png;base64,'))throw Error('QR unavailable');
+    const image=$('#homeRemoteQrImage');if(image.getAttribute('src')!==info.image)image.src=info.image;
+    image.hidden=false;$('#homeRemoteQrPlaceholder').hidden=true;
+    $('#homeRemoteQrHint').textContent='Scan with your phone · Same Wi-Fi';
+  } catch (_) { $('#homeRemoteQrHint').textContent='Connect your TV to Wi-Fi to pair'; }
+  finally {homeQrLoading=false;}
+}
 function headerState() {
+  const qr=$('#homeRemoteQr');if(qr){qr.hidden=page!=='home';if(!qr.hidden)refreshHomeQr();}
   if(isRemote)$('#connection').textContent=state.tvActive===false?'Open Yoink on your TV to play':'Connected to your TV';
   document.querySelectorAll('[data-tab]').forEach(el => { el.classList.toggle('active', el.dataset.tab === page || (page === 'detail' && el.dataset.tab === detailReturn)); el.setAttribute('aria-current', el.classList.contains('active') ? 'page' : 'false'); });
   $('#nowPlaying').hidden = playerMode === 'closed';
 }
 for (const tab of ['home','explore','library']) { const el = $(`[data-tab="${tab}"]`); el.innerHTML = icon(tab) + tab[0].toUpperCase() + tab.slice(1); el.onclick = () => guard(() => navigate(tab)); }
+if($('#homeRemoteQr')){const qr=$('#homeRemoteQr');$('#homeRemoteQrPlaceholder').innerHTML=icon('phone');qr.onclick=()=>guard(()=>api('phoneRemote'));qr.onfocus=()=>qr.setAttribute('aria-expanded','true');qr.onblur=()=>qr.setAttribute('aria-expanded','false');}
 $('#phoneButton').innerHTML = icon('phone'); $('#phoneButton').onclick = () => guard(() => api('phoneRemote'));
 $('#settingsButton').innerHTML = icon('settings'); $('#settingsButton').onclick = () => guard(() => navigate('settings'));
 $('#nowPlaying').innerHTML = icon('play'); $('#nowPlaying').onclick = () => guard(() => api('maximize'));

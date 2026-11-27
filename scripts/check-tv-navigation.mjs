@@ -8,13 +8,15 @@ const movie={id:'tt0133093',type:'movie',name:'The Matrix',description:'A genera
 const series={id:'tt0000001',type:'series',name:'TV navigation fixture',description:'Generated episode metadata.',videos:[{season:1,episode:1,title:'Watched',released:'2025-01-01'},{season:1,episode:2,title:'Next to watch',released:'2025-01-02'},{season:1,episode:3,title:'Season finale',released:'2025-01-03'},{season:2,episode:1,title:'Next season',released:'2025-02-01'},{season:2,episode:2,title:'Upcoming',released:'2099-01-01'}]};
 const items=[movie,...Array.from({length:24},(_,i)=>({...movie,id:`tt${1000+i}`,name:`Film ${i+1}`}))];
 const state={favorites:{[movie.id]:movie},episodeSaves:{},seen:{'tt0000001:1:1':{seen:true}},progress:{},transfers:[],settings:{autoplay:true},playlists:[],carousels:[]};
-const plays=[];let delayDetail=0,delayAdd=0,cancellations=0;
+const plays=[];let delayDetail=0,delayAdd=0,cancellations=0,delayBrowse=0;
 const server=http.createServer(async(req,res)=>{const path=req.url==='/'?'index.html':req.url.slice(1);if(!['index.html','style.css','app.js'].includes(path)){res.writeHead(404);res.end();return;}res.setHeader('Content-Type',path.endsWith('.html')?'text/html':path.endsWith('.css')?'text/css':'application/javascript');res.end(await fs.readFile(`${assets}/${path}`));});
 await new Promise(r=>server.listen(8890,'127.0.0.1',r));
 const browser=await webkit.launch({headless:true});
 const page=await browser.newPage({viewport:{width:960,height:540}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
 await page.exposeFunction('__fixtureApi',async(method,args)=>{
  if(method==='state')return state;
+ if(method==='phoneRemoteQr')return {image:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAIAAADwyuo0AAAAD0lEQVR4nGNg+P8fgZA5AMdSD/GY9jAcAAAAAElFTkSuQmCC'};
+ if(method==='browse'&&delayBrowse)await new Promise(r=>setTimeout(r,delayBrowse));
  if(method==='browse'||method==='search')return {items:args.type==='series'?[series]:items};
  if(method==='detail'){if(delayDetail)await new Promise(r=>setTimeout(r,delayDetail));return args.type==='series'?series:items.find(m=>m.id===args.id)||movie;}
  if(method==='sources')return {providers:[{name:'Fixture',count:2}],items:[{name:'Healthy 1080p fixture',seeds:100,provider:'Fixture'},{name:'Alternative 720p fixture',seeds:60,provider:'Fixture'}]};
@@ -31,6 +33,23 @@ async function selected(key){await page.waitForFunction(k=>document.activeElemen
 async function select(selector){await page.locator(selector).focus();await page.keyboard.press('Enter');}
 try{
  await page.goto('http://127.0.0.1:8890/');await selected('title-tt0133093');
+ await page.locator('#homeRemoteQrImage:not([hidden])').waitFor();
+ const qr=page.locator('#homeRemoteQr'),card=page.locator('#homeRemoteQrCard');
+ const compact=await card.boundingBox();assert(compact.x<=12&&compact.y<=10&&compact.width===66);
+ await page.locator('[data-tab=home]').focus();await page.keyboard.press('ArrowLeft');await page.waitForFunction(()=>document.activeElement.id==='homeRemoteQr');
+ await page.waitForFunction(()=>document.querySelector('#homeRemoteQrCard').getBoundingClientRect().width>=219);
+ assert.equal(await qr.getAttribute('aria-expanded'),'true');
+ await page.keyboard.press('ArrowRight');assert.equal(await page.evaluate(()=>document.activeElement.dataset.tab),'home');
+ await page.waitForFunction(()=>document.querySelector('#homeRemoteQrCard').getBoundingClientRect().width<=67);
+ const scroll=await page.evaluate(()=>{const m=document.querySelector('main');m.scrollTop=m.scrollHeight;return m.scrollTop;});assert(scroll>0);
+ const pinned=await qr.boundingBox();assert(pinned.x<=12&&pinned.y<=10);
+ for(const route of ['explore','library','settings']){await page.evaluate(r=>navigate(r),route);assert(await qr.isHidden(),`QR must hide on ${route}`);}
+ delayBrowse=250;
+ await page.evaluate(()=>{navigate('home');document.querySelector('#homeRemoteQr').focus();});
+ await page.waitForTimeout(400);assert.equal((await active()).id,'homeRemoteQr','Late catalogue results must not steal QR focus');
+ delayBrowse=0;
+ await page.locator('[data-tab=home]').focus();await page.evaluate(()=>navigate('home'));await selected('title-tt0133093');assert(await qr.isVisible());
+
  await page.keyboard.press('ArrowRight');await selected('title-tt1000');
  await page.keyboard.press('Enter');await selected('detail-play');await page.keyboard.press('Enter');await page.waitForFunction(()=>document.querySelector('#modal').hidden);
  assert.equal(plays.at(-1).meta.id,'tt1000');

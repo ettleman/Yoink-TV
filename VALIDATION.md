@@ -1,4 +1,14 @@
-# TV build verification — 0.4.1
+# TV build verification — 0.4.2
+
+Home QR update, tested on the same physical TCL on 27 November 2026:
+
+- QR remains pinned to the top-left corner while Home scrolls; other routes hide it.
+- Actual D-pad Left from the Home tab highlights the QR and enlarges its card. Right returns to Home and collapses it. The compact focus target stays fixed while the card expands, keeping navigation geometry stable.
+- ZXing decoded the enlarged QR from the real TV screenshot and matched the live phone-controller URL exactly. The QR uses the existing persistent pairing key and refreshes when the LAN address changes.
+- Late catalogue results preserve QR focus so scanning is not interrupted.
+- Complete TV keypad WebKit regression, all four phone viewports, release builds, unit tests and Android lint pass. Existing runtime verification below remains from 0.4.0/0.4.1.
+
+## Previous playback/casting verification
 
 Tested 27 November 2026 on the physical TCL_32V5D-UK (AFTTIFB900, Fire OS 14 / API 34, ARMv7 apps).
 

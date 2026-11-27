@@ -31,7 +31,7 @@ For the tested TCL or another ARMv7 device, use [Yoink-TV-armv7.apk](https://git
 
 ## Phone remote
 
-1. Open Yoink on the TV and select the phone icon at the top right, or Settings → Use your phone.
+1. On Home, scan the QR fixed at the top left. Move focus left from the Home tab to enlarge it; moving away shrinks it. It stays pinned while scrolling and is hidden on other tabs. Select it for connection help. The top-right phone icon and Settings → Use your phone remain available elsewhere.
 2. Connect the phone to the same home network and scan the QR code using its camera.
 3. Browse/search in the phone browser and choose Play on TV. Playback controls appear while the TV is playing.
 
