@@ -29,6 +29,7 @@ class PlayerGlyph(private val kind: String) : Drawable() {
                 pen.style = Paint.Style.STROKE; canvas.drawRoundRect(2f, 4f, 22f, 20f, 2f, 2f, pen)
                 pen.style = Paint.Style.FILL; canvas.drawRoundRect(12f, 12f, 19f, 17f, 1f, 1f, pen)
             }
+            "rotate" -> { pen.style = Paint.Style.STROKE; canvas.drawArc(4f, 4f, 20f, 20f, -70f, 290f, false, pen); path { moveTo(11f, 1f); lineTo(17f, 4f); lineTo(12f, 8f) } }
             "close" -> path { moveTo(6f, 6f); lineTo(18f, 18f); moveTo(18f, 6f); lineTo(6f, 18f) }
         }
         canvas.restore()

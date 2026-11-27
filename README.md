@@ -14,17 +14,20 @@ Tested on the TCL_32V5D-UK running Fire OS 14 (Android API 34, ARMv7 apps). Andr
 - On-device DHT/torrent streaming with a rolling 32 MiB temporary disk buffer. The piece-aware loopback server supports forward/backward seeking; stopping playback clears the buffer. About 75 MiB of free space is required for the buffer and working room.
 - Magnet/direct `.torrent` links, direct video streaming, metadata-only yt-dlp link inspection and M3U live TV playlists. Pages requiring separate audio/video files to be merged cannot be saved or merged on this device; choose a directly playable source.
 - Native LibVLC picture, audio, captions, full-window/mini playback, ten-second skips, tracks, speed, subtitle timing and next-episode autoplay.
+- Phone downloads save the original film/episode file directly to the phone through a separate rolling 32 MiB window, with real byte progress, rate/ETA, original filename, binary attachment and resumable HTTP ranges. No complete file is stored on the TV. One phone download may run alongside one TV stream.
+- Cast selected phone photos/videos without saving a full copy on TV. The paired remote can also enable a PIN-protected **Yoink TV** AirPlay receiver for Photos → Share → AirPlay and Control Centre mirroring. Rotate photos/video in 90° steps from the phone; cast video also offers Rotate in the TV Menu.
+- A brief top-right badge shows the actual decoded video dimensions. Healthy source matches return promptly while slower providers continue filling the cache.
 - A minimal local phone remote: scan the QR code, search/browse on the phone, select Play on TV, and pause/resume/seek/stop. Video remains on the TV.
 
-There are no media download controls, offline queue or full-file download engine. Upgrading to 0.2.0 removes legacy saved media and transient files to reclaim space, as requested by the owner. Saved title bookmarks, settings and watch progress remain intact.
+There are no TV download controls, TV offline queue or full-file TV download engine. Phone downloads are an explicit destination on the paired phone interface. Upgrading to 0.2.0 removes legacy saved media and transient files to reclaim space, as requested by the owner. Saved title bookmarks, settings and watch progress remain intact.
 
-TV state is independent of desktop Yoink. AirPlay, macOS window controls, the desktop phone companion, and the full Wikidata filter builder are outside this TV edition. Source-provider availability and DRM/login-restricted pages depend on their services.
+TV state is independent of desktop Yoink. macOS window controls, the desktop phone companion, and the full Wikidata filter builder are outside this TV edition. Source-provider availability and DRM/login-restricted pages depend on their services.
 
 ## Install
 
 Open the signed [Yoink-TV.apk](https://github.com/ettleman/Yoink-TV/releases/latest/download/Yoink-TV.apk) in Downloader and select Install after allowing Downloader to install unknown apps. Updates use the same application ID and signing key.
 
-For the tested TCL or another ARMv7 device, use [Yoink-TV-armv7.apk](https://github.com/ettleman/Yoink-TV/releases/latest/download/Yoink-TV-armv7.apk), approximately 51 MiB. Use the universal installer when architecture is unknown. The stable universal URL remains `https://github.com/ettleman/Yoink-TV/releases/latest/download/Yoink-TV.apk`; it can be registered with a numeric Downloader code. Source archives, notices and SHA-256 files accompany the [release](https://github.com/ettleman/Yoink-TV/releases/latest).
+For the tested TCL or another ARMv7 device, use [Yoink-TV-armv7.apk](https://github.com/ettleman/Yoink-TV/releases/latest/download/Yoink-TV-armv7.apk), approximately 53 MiB. Use the universal installer when architecture is unknown. The stable universal URL remains `https://github.com/ettleman/Yoink-TV/releases/latest/download/Yoink-TV.apk`; it can be registered with a numeric Downloader code. Source archives, notices and SHA-256 files accompany the [release](https://github.com/ettleman/Yoink-TV/releases/latest).
 
 ## Phone remote
 
@@ -34,7 +37,13 @@ For the tested TCL or another ARMv7 device, use [Yoink-TV-armv7.apk](https://git
 
 No phone app, account, cloud service or Mac is used. The browser remembers its pairing; bookmark the remote page to reopen it while Yoink is running. If the TV's local IP changes, scan the code again. Guest Wi-Fi/client isolation can prevent devices reaching each other.
 
-The controller binds to the TV's private IPv4 address on port 8787 while its Yoink activity exists. It requires the secret carried by the QR fragment for every API call, validates Host and Origin, rejects cross-origin control, and exposes an explicit action allowlist. The QR fragment is removed after pairing and retained in browser storage. This server serves the controller's bundled assets and JSON commands only; it never serves films, arbitrary private files or download endpoints. Stopping the activity closes the server. HTTP is local-network transport; use a trusted home network.
+The controller binds to the TV's private IPv4 address on port 8787 while its Yoink activity exists. It requires the secret carried by the QR fragment for every API call, validates Host and Origin, rejects cross-origin control, and exposes an explicit action allowlist. The QR fragment is removed after pairing and retained in browser storage. The controller serves bundled assets, authenticated commands, bounded casting chunks and explicitly prepared phone downloads. Download links have separate random per-file capabilities; they never expose arbitrary private files. Phone video ranges are pulled in chunks of at most 512 KiB and photos are reduced to screen-sized images. Stopping the activity closes the server. HTTP is local-network transport; use a trusted home network.
+
+To cast, tap the casting icon in the phone header. Choose a photo/video, or enable AirPlay and select **Yoink TV** from Photos → Share → AirPlay. Enter the code shown on the television. The rotation button appears while casting. Keep the browser page open while casting a selected video; AirPlay handles its own connection.
+
+To download, open a film or episode options and select **Download to this device**, choose a preferred quality, then **Save to this device** when ready. The browser handles the final download into Files. The remote reports bytes sent, rate and ETA; it does not claim that a file has been saved merely because bytes were sent. Original audio is preserved; MKV or unsupported audio codecs may need a player such as VLC on iPhone. Locking/backgrounding a browser may pause its transfer; range requests and the prepared link permit resuming, subject to that browser's download manager. An idle prepared link expires after 30 minutes. No TV copy is retained.
+
+[AirPlay source and rebuilding](AIRPLAY-SOURCE.md) describes the embedded open-source receiver.
 
 ## TV remote
 

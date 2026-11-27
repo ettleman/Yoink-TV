@@ -8,6 +8,7 @@ import java.io.File
 import java.util.concurrent.Executors
 
 class YoinkApp : Application() {
+    override fun onCreate() { super.onCreate(); File(cacheDir, "PhoneDownloads").deleteRecursively() }
     val io = Executors.newCachedThreadPool()
     val store by lazy { Store(this) }
     val catalog by lazy { Catalog(store) }

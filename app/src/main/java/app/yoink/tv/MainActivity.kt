@@ -55,15 +55,21 @@ class MainActivity : Activity() {
     }
     private var vlc: LibVLC? = null
     private var player: MediaPlayer? = null
+    private var usingTexture = false
     private var mediaInfo = JSONObject()
     private var mini = false
     private var playerOpen = false
     @Volatile private var tvVisible = false
     @Volatile private var remoteClosed = false
     private var phoneRemote: PhoneRemote? = null
+    private var airplay: AirPlayReceiver? = null
+    private lateinit var resolutionBadge: TextView
+    private var shownResolution = ""
+    private var castRotation = 0
     private var pairingDialog: AlertDialog? = null
     private var resumeAt = 0L
     private var wasPlaying = false
+    private var wantsToPlay = false
     private var dragging = false
     private var lastSaved = 0L
     private val generation = AtomicInteger()
@@ -75,6 +81,8 @@ class MainActivity : Activity() {
                     timing.text = "${clock(p.time)} / ${clock(p.length)}"
                     if (!dragging) seek.progress = if (p.length > 0) (p.time * 1000 / p.length).toInt() else 0
                     updatePlayIcon()
+                    showResolution()
+                    airplay?.updatePlayback(p.time / 1000f, p.length / 1000f, if (p.isPlaying) 1f else 0f, p.isPlaying || p.time > 0)
                     if (System.currentTimeMillis() - lastSaved > 5000) saveProgress()
                 }
             }
@@ -160,7 +168,10 @@ class MainActivity : Activity() {
         }
         controls.addView(row)
         videoFrame.addView(controls, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
+        resolutionBadge = label("", 14f).also { it.setPadding(dp(12), dp(7), dp(12), dp(7)); it.background = GradientDrawable().also { bg -> bg.setColor(0xB8222530.toInt()); bg.cornerRadius = dp(16).toFloat() }; it.visibility = View.GONE }
+        videoFrame.addView(resolutionBadge, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.RIGHT).also { it.setMargins(dp(24), dp(24), dp(24), dp(24)) })
         videoFrame.setOnTouchListener { _, event -> if (event.action == android.view.MotionEvent.ACTION_DOWN) { if (mini) setMini(false) else showControls(); true } else false }
+        videoFrame.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> if (playerOpen && mediaInfo.optBoolean("cast")) fitCastVideo() }
         root.addView(videoFrame, FrameLayout.LayoutParams(-1, -1))
     }
     private fun label(text: String, size: Float) = TextView(this).also { it.text = text; it.textSize = size; it.setTextColor(Color.WHITE) }
@@ -178,7 +189,7 @@ class MainActivity : Activity() {
         button.layoutParams = LinearLayout.LayoutParams(dp(60), dp(60)).also { it.setMargins(dp(7), 0, dp(7), 0) }
     }
     private fun updatePlayIcon() {
-        val name = if (player?.isPlaying == true && scanSpeed == 0) "Pause" else "Play"
+        val name = if (wantsToPlay && scanSpeed == 0) "Pause" else "Play"
         if (playButton.contentDescription != name) {
             playButton.contentDescription = name; playButton.tooltipText = name
             playButton.setImageDrawable(PlayerGlyph(name.lowercase()))
@@ -191,7 +202,7 @@ class MainActivity : Activity() {
         scanSpeed = if (scanDirection == direction) when (scanSpeed) { 2 -> 4; 4 -> 8; else -> 2 } else 2
         scanDirection = direction
         if (!wasScanning) scanPosition = p.time.coerceAtLeast(0)
-        scanAt = SystemClock.elapsedRealtime(); p.pause()
+        scanAt = SystemClock.elapsedRealtime(); setPlaying(false)
         handler.removeCallbacks(scanTick); handler.postDelayed(scanTick, 500)
         scanLabel.text = "${if (direction < 0) "Rewind" else "Fast forward"} · ${scanSpeed}×"; scanLabel.visibility = View.VISIBLE
         rewindButton.contentDescription = if (direction < 0) "Rewind, ${scanSpeed} times speed" else "Rewind"
@@ -203,13 +214,13 @@ class MainActivity : Activity() {
         handler.removeCallbacks(scanTick); scanSpeed = 0; scanDirection = 0
         scanLabel.visibility = View.GONE
         rewindButton.contentDescription = "Rewind"; forwardButton.contentDescription = "Fast forward"
-        if (active && resume) player?.play()
+        if (active && resume) setPlaying(true)
         updatePlayIcon()
     }
     private fun leavePlayer() {
         if (!playerOpen || leaveDialog?.isShowing == true) return
-        val resume = player?.isPlaying == true || scanSpeed != 0
-        finishScan(); player?.pause(); handler.removeCallbacks(hideControls)
+        val resume = wantsToPlay || scanSpeed != 0
+        finishScan(); setPlaying(false); handler.removeCallbacks(hideControls)
         var stopped = false
         leaveDialog = AlertDialog.Builder(this).setTitle("Leave the player?")
             .setMessage("Keep watching in the mini player, or stop the stream and clear its buffer.")
@@ -224,7 +235,7 @@ class MainActivity : Activity() {
                 }
                 dialog.setOnDismissListener {
                     leaveDialog = null
-                    if (!stopped && !remoteClosed && tvVisible && playerOpen) { if (resume) player?.play(); if (!mini) { showControls(); (lastPlayerButton ?: playButton).requestFocus() } }
+                    if (!stopped && !remoteClosed && tvVisible && playerOpen) { if (resume) setPlaying(true); if (!mini) { showControls(); (lastPlayerButton ?: playButton).requestFocus() } }
                 }
                 dialog.show()
             }
@@ -253,18 +264,26 @@ class MainActivity : Activity() {
         val previousJob = mediaInfo.optString("jobId")
         if (previousJob.isNotBlank() && previousJob != info.optString("jobId")) app.transfers.get(previousJob)?.snapshot()?.takeIf { it.optString("mode") == "stream" && it.optString("state") != "complete" }?.let { app.transfers.pause(previousJob) }
         player?.stop()
+        airplay?.hideMirror()
+        shownResolution = ""; resolutionBadge.visibility = View.GONE; castRotation = 0; video.rotation = 0f; video.scaleX = 1f; video.scaleY = 1f; video.layoutParams = FrameLayout.LayoutParams(-1, -1)
         if (vlc == null) {
-            vlc = LibVLC(this, arrayListOf("--network-caching=2500", "--file-caching=1200", "--aout=opensles", "--no-audio-time-stretch", "--stats"))
-            player = MediaPlayer(vlc!!).also { it.attachViews(video, null, true, false); it.setVideoTitleDisplay(0, 0) }
+            vlc = LibVLC(this, arrayListOf("--network-caching=1200", "--file-caching=500", "--aout=opensles", "--no-audio-time-stretch", "--stats"))
+            usingTexture = info.optBoolean("cast")
+            player = MediaPlayer(vlc!!).also { it.attachViews(video, null, true, usingTexture); it.setVideoTitleDisplay(0, 0) }
+        }
+        if (usingTexture != info.optBoolean("cast")) {
+            player?.detachViews(); videoFrame.removeView(video)
+            video = VLCVideoLayout(this); videoFrame.addView(video, 0, FrameLayout.LayoutParams(-1, -1))
+            usingTexture = info.optBoolean("cast"); player?.attachViews(video, null, true, usingTexture)
         }
         mediaInfo = JSONObject(info.toString())
         val saved = app.store.objectAt("progress").optJSONObject(progressKey())
         resumeAt = saved?.optLong("time")?.takeIf { saved.optDouble("fraction") < 0.97 } ?: 0
-        val media = Media(vlc!!, uri).also { it.setHWDecoderEnabled(true, false); it.addOption(":http-reconnect"); it.addOption(":network-caching=2500") }
+        val media = Media(vlc!!, uri).also { it.setHWDecoderEnabled(true, false); it.addOption(":http-reconnect"); it.addOption(":network-caching=${if (uri.host == "127.0.0.1") 750 else 1200}") }
         player!!.media = media; media.release()
         player!!.setEventListener { event ->
             when (event.type) {
-                MediaPlayer.Event.Playing -> { updatePlayIcon(); title.text = mediaInfo.optString("name", "Now playing"); if (resumeAt > 0) { player?.setTime(resumeAt); resumeAt = 0 }; showControls() }
+                MediaPlayer.Event.Playing -> { if (!wantsToPlay || !playerOpen) { player?.pause(); updatePlayIcon(); return@setEventListener }; updatePlayIcon(); title.text = mediaInfo.optString("name", "Now playing"); if (resumeAt > 0) { player?.setTime(resumeAt); resumeAt = 0 }; showControls() }
                 MediaPlayer.Event.Paused -> updatePlayIcon()
                 MediaPlayer.Event.Buffering -> if (event.buffering < 100) { title.text = "${mediaInfo.optString("name", "Video")} · Buffering ${event.buffering.toInt()}%"; controls.visibility = View.VISIBLE } else title.text = mediaInfo.optString("name", "Now playing")
                 MediaPlayer.Event.EncounteredError -> { emit("playbackError", json("message" to "This source could not be played. Choose another source from the sources panel.")); stopPlayback() }
@@ -274,7 +293,7 @@ class MainActivity : Activity() {
         playerOpen = true; mini = false
         videoFrame.visibility = View.VISIBLE
         setMini(false)
-        player!!.play()
+        setPlaying(true)
         showControls(); playButton.requestFocus()
         emit("playing", info)
     }
@@ -292,7 +311,7 @@ class MainActivity : Activity() {
     private fun progressKey(): String = mediaInfo.optString("key").ifBlank { mediaInfo.optJSONObject("meta")?.optString("id").orEmpty() + ":${mediaInfo.optInt("season")}:${mediaInfo.optInt("episode")}" }.ifBlank { mediaInfo.optString("url") }
     private fun saveProgress(finished: Boolean = false) {
         val p = player ?: return
-        if (!playerOpen || p.length <= 0 || p.time < 0) return
+        if (mediaInfo.optBoolean("cast") || !playerOpen || p.length <= 0 || p.time < 0) return
         lastSaved = System.currentTimeMillis()
         val record = JSONObject(mediaInfo.toString()).put("time", if (finished) p.length else p.time).put("length", p.length).put("fraction", if (finished) 1.0 else p.time.toDouble() / p.length).put("updated", lastSaved)
         app.store.update("progress", progressKey(), record)
@@ -303,17 +322,18 @@ class MainActivity : Activity() {
         if (save) saveProgress()
         val job = mediaInfo.optString("jobId")
         app.transfers.get(job)?.snapshot()?.takeIf { it.optString("mode") == "stream" && it.optString("state") != "complete" }?.let { app.transfers.pause(job) }
-        playerOpen = false; player?.stop(); videoFrame.visibility = View.GONE; web.visibility = View.VISIBLE; web.requestFocus()
+        wantsToPlay = false; playerOpen = false; player?.stop(); videoFrame.visibility = View.GONE; web.visibility = View.VISIBLE; web.requestFocus()
         emit("playerMode", json("mode" to "closed"))
         if (save) emit("stopped", JSONObject())
     }
-    private fun togglePlay() { if (scanSpeed != 0) finishScan(true) else player?.let { if (it.isPlaying) it.pause() else it.play() }; updatePlayIcon(); showControls() }
+    private fun setPlaying(play: Boolean) { wantsToPlay = play && playerOpen; if (wantsToPlay) player?.play() else player?.pause(); updatePlayIcon() }
+    private fun togglePlay() { if (!playerOpen) return; if (scanSpeed != 0) finishScan(true) else setPlaying(!wantsToPlay); showControls() }
     private fun jump(delta: Long) { finishScan(true); player?.let { if (it.isSeekable) it.setTime((it.time + delta).coerceIn(0L, it.length.coerceAtLeast(0))) }; showControls() }
     private fun showControls() { if (!playerOpen || mini) return; controls.visibility = View.VISIBLE; handler.removeCallbacks(hideControls); handler.postDelayed(hideControls, 4500) }
     private fun trackMenu() {
         val p = player ?: return
         handler.removeCallbacks(hideControls)
-        val options = arrayOf("Audio track", "Subtitles", "Playback speed", "Subtitle timing", "Find English subtitles", "Open subtitle link", "Change source")
+        val options = arrayOf("Audio track", "Subtitles", "Playback speed", "Subtitle timing", "Find English subtitles", "Open subtitle link", "Change source") + if (mediaInfo.optBoolean("cast")) arrayOf("Rotate picture") else emptyArray()
         AlertDialog.Builder(this).setTitle("Playback settings").setItems(options) { _, index ->
             when (index) {
                 0 -> { val tracks = p.audioTracks ?: emptyArray(); AlertDialog.Builder(this).setTitle("Audio track").setSingleChoiceItems(tracks.map { it.name }.toTypedArray(), tracks.indexOfFirst { it.id == p.audioTrack }) { d, i -> p.setAudioTrack(tracks[i].id); d.dismiss() }.setNegativeButton("Close", null).show() }
@@ -329,6 +349,7 @@ class MainActivity : Activity() {
                     }.show()
                 }
                 6 -> { setMini(true); emit("sources", mediaInfo) }
+                7 -> rotateCast()
             }
         }.setNegativeButton("Close", null).show()
     }
@@ -356,10 +377,10 @@ class MainActivity : Activity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) {
             when (event.keyCode) {
-                KeyEvent.KEYCODE_BACK -> { if (Build.VERSION.SDK_INT >= 30 && window.decorView.rootWindowInsets?.isVisible(WindowInsets.Type.ime()) == true) { getSystemService(android.view.inputmethod.InputMethodManager::class.java).hideSoftInputFromWindow(web.windowToken, 0); return true }; if (playerOpen && !mini) leavePlayer() else emit("back", JSONObject()); return true }
+                KeyEvent.KEYCODE_BACK -> { if (airplay?.mirroring == true) { AlertDialog.Builder(this).setTitle("Stop casting?").setNegativeButton("Keep casting", null).setPositiveButton("Stop casting") { _, _ -> stopCasting() }.show(); return true }; if (Build.VERSION.SDK_INT >= 30 && window.decorView.rootWindowInsets?.isVisible(WindowInsets.Type.ime()) == true) { getSystemService(android.view.inputmethod.InputMethodManager::class.java).hideSoftInputFromWindow(web.windowToken, 0); return true }; if (playerOpen && !mini) leavePlayer() else emit("back", JSONObject()); return true }
                 KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> { togglePlay(); if (playerOpen && !mini) playButton.requestFocus(); return true }
-                KeyEvent.KEYCODE_MEDIA_PLAY -> { finishScan(); player?.play(); showControls(); return true }
-                KeyEvent.KEYCODE_MEDIA_PAUSE -> { finishScan(); player?.pause(); showControls(); return true }
+                KeyEvent.KEYCODE_MEDIA_PLAY -> { finishScan(); setPlaying(true); showControls(); return true }
+                KeyEvent.KEYCODE_MEDIA_PAUSE -> { finishScan(); setPlaying(false); showControls(); return true }
                 KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> { if (event.repeatCount == 0) cycleScan(1); return true }
                 KeyEvent.KEYCODE_MEDIA_REWIND -> { if (event.repeatCount == 0) cycleScan(-1); return true }
                 KeyEvent.KEYCODE_MENU -> { if (playerOpen && !mini) trackMenu() else emit("menu", JSONObject()); return true }
@@ -389,22 +410,68 @@ class MainActivity : Activity() {
             }
         }
     }
+    private fun showResolution() {
+        if (mini || shownResolution.isNotBlank()) return
+        val track = player?.currentVideoTrack ?: return
+        if (track.width <= 0 || track.height <= 0) return
+        shownResolution = "${track.width} × ${track.height}"
+        if (mediaInfo.optBoolean("cast")) fitCastVideo()
+        resolutionBadge.text = shownResolution; resolutionBadge.visibility = View.VISIBLE
+        handler.postDelayed({ resolutionBadge.visibility = View.GONE }, 3500)
+    }
+    private fun receiver(): AirPlayReceiver {
+        return onMain { airplay ?: AirPlayReceiver(this, root,
+            play = { url, start -> runCatching { startPlayback(url, json("name" to "AirPlay video", "cast" to true, "castProtocol" to "airplay")); resumeAt = (start * 1000).toLong() }.onFailure { Toast.makeText(this, "This cast could not be played.", Toast.LENGTH_LONG).show() } },
+            control = { command, value -> if (mediaInfo.optString("castProtocol") == "airplay") when (command) { "seek" -> player?.setTime((value * 1000).toLong()); "rate" -> if (value == 0f) setPlaying(false) else { player?.rate = value; setPlaying(true) }; "stop" -> stopPlayback() } },
+            mirrorStarted = { stopPlayback() }
+        ).also { airplay = it } }
+    }
+    internal fun stopCasting() {
+        if (mediaInfo.optBoolean("cast") && playerOpen) stopPlayback()
+        airplay?.close(); airplay = null
+    }
+    private fun rotateCast() {
+        if (airplay?.mirroring == true) airplay?.rotate()
+        else if (playerOpen && mediaInfo.optBoolean("cast")) {
+            castRotation = (castRotation + 90) % 360
+            fitCastVideo()
+        }
+    }
+    private fun fitCastVideo() {
+        video.rotation = castRotation.toFloat()
+        if (castRotation == 0) { if (video.layoutParams.width != -1 || video.layoutParams.height != -1) video.layoutParams = FrameLayout.LayoutParams(-1, -1); return }
+        val track = player?.currentVideoTrack
+        val sourceW = track?.width?.takeIf { it > 0 }?.toFloat() ?: videoFrame.width.toFloat()
+        val sourceH = track?.height?.takeIf { it > 0 }?.toFloat() ?: videoFrame.height.toFloat()
+        if (sourceW <= 0 || sourceH <= 0 || videoFrame.width == 0 || videoFrame.height == 0) return
+        val scale = if (castRotation % 180 == 0) minOf(videoFrame.width / sourceW, videoFrame.height / sourceH) else minOf(videoFrame.width / sourceH, videoFrame.height / sourceW)
+        val w = (sourceW * scale).toInt().coerceAtLeast(1); val h = (sourceH * scale).toInt().coerceAtLeast(1)
+        if (video.layoutParams.width != w || video.layoutParams.height != h) {
+            video.layoutParams = FrameLayout.LayoutParams(w, h, Gravity.CENTER)
+            video.post { player?.updateVideoSurfaces() }
+        }
+    }
+
     internal fun performAction(method: String, args: JSONObject): Any = when (method) {
+        "castPhoto" -> onMain { check(tvVisible); receiver().showPhoto(args.get("bytes") as ByteArray); json("ok" to true) }
+        "stopCast" -> onMain { stopCasting(); json("ok" to true) }
+        "castInfo" -> { check(tvVisible) { "Open Yoink on the TV to cast." }; receiver().enable(); json("name" to "Yoink TV", "airplay" to true) }
+        "rotateCast" -> onMain { rotateCast(); json("ok" to true) }
         "state" -> state()
         "phoneRemote" -> { runOnUiThread { showPhoneRemote() }; json("ok" to true) }
         "control" -> onMain {
             when (args.getString("action")) {
                 "toggle" -> togglePlay()
-                "play" -> { finishScan(); player?.play() }
-                "pause" -> { finishScan(); player?.pause() }
+                "play" -> { finishScan(); setPlaying(true) }
+                "pause" -> { finishScan(); setPlaying(false) }
                 "skip" -> jump(args.optLong("seconds").coerceIn(-60, 60) * 1000)
                 "seek" -> { finishScan(true); player?.let { p -> if (p.isSeekable) p.setTime((p.length * args.getDouble("fraction").coerceIn(0.0, 1.0)).toLong()) } }
-                "stop" -> stopPlayback()
+                "stop" -> if (airplay?.mirroring == true || mediaInfo.optBoolean("cast")) stopCasting() else stopPlayback()
                 else -> error("Unknown playback control")
             }
             json("ok" to true)
         }
-        "playback" -> onMain { json("open" to playerOpen, "scanSpeed" to scanSpeed * scanDirection, "mini" to mini, "playing" to (player?.isPlaying == true), "time" to player?.time, "length" to player?.length, "seekable" to player?.isSeekable, "audioTracks" to JSONArray(player?.audioTracks?.map { json("id" to it.id, "name" to it.name) } ?: emptyList<JSONObject>()), "subtitles" to JSONArray(player?.spuTracks?.map { json("id" to it.id, "name" to it.name) } ?: emptyList<JSONObject>())) .put("name", mediaInfo.optString("name")) }
+        "playback" -> onMain { json("open" to (playerOpen || airplay?.mirroring == true), "mirroring" to (airplay?.mirroring == true), "cast" to (mediaInfo.optBoolean("cast") && playerOpen || airplay?.mirroring == true), "scanSpeed" to scanSpeed * scanDirection, "mini" to mini, "playing" to (wantsToPlay && player?.isPlaying == true), "time" to player?.time, "length" to player?.length, "seekable" to player?.isSeekable, "audioTracks" to JSONArray(player?.audioTracks?.map { json("id" to it.id, "name" to it.name) } ?: emptyList<JSONObject>()), "subtitles" to JSONArray(player?.spuTracks?.map { json("id" to it.id, "name" to it.name) } ?: emptyList<JSONObject>())) .put("name", if (airplay?.mirroring == true) "Cast from your phone" else mediaInfo.optString("name")) }
         "browse" -> app.catalog.browse(args)
         "search" -> app.catalog.search(args)
         "detail" -> app.catalog.detail(args)
@@ -492,10 +559,11 @@ class MainActivity : Activity() {
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); intent.data?.let { emit("link", json("url" to it.toString())) } }
     override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); if (!hasFocus && ::controls.isInitialized) { handler.removeCallbacks(hideControls); controls.visibility = View.GONE } else if (hasFocus && ::controls.isInitialized && playerOpen && !mini && leaveDialog?.isShowing != true) { showControls(); (lastPlayerButton ?: playButton).requestFocus() } }
     override fun onStart() { super.onStart(); tvVisible = true }
-    override fun onStop() { tvVisible = false; finishScan(); saveProgress(); wasPlaying = player?.isPlaying == true; player?.pause(); super.onStop() }
-    override fun onResume() { super.onResume(); if (wasPlaying && playerOpen) { player?.play(); wasPlaying = false } }
+    override fun onStop() { tvVisible = false; airplay?.close(); airplay = null; finishScan(); saveProgress(); wasPlaying = wantsToPlay; setPlaying(false); super.onStop() }
+    override fun onResume() { super.onResume(); if (wasPlaying && playerOpen) { setPlaying(true); wasPlaying = false } }
     override fun onDestroy() {
         synchronized(this) { remoteClosed = true; phoneRemote?.stop() }
+        airplay?.close(); airplay = null
         handler.removeCallbacksAndMessages(null); saveProgress(); playerOpen = false
         dismissLeaveDialog(); pairingDialog?.dismiss()
         player?.stop()

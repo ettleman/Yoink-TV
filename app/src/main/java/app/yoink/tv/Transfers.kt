@@ -40,7 +40,7 @@ class Transfers(private val app: YoinkApp) {
     }
     fun list() = JSONArray(jobs.values.map { it.snapshot() }.sortedByDescending { it.optLong("created") })
     @Synchronized private fun persist() = app.store.put("transfers", list())
-    @Synchronized fun add(args: JSONObject): JSONObject {
+    fun add(args: JSONObject): JSONObject {
         require(args.optString("mode", "stream") == "stream") { "Yoink is streaming only. Saving media to the TV is no longer supported." }
         var uri = args.optString("uri").trim()
         val source = args.optJSONObject("source")
@@ -62,11 +62,12 @@ class Transfers(private val app: YoinkApp) {
         if (uri.startsWith("magnet:")) AddTorrentParams.parseMagnetUri(uri)
         val hash = info?.infoHashes()?.best?.toHex() ?: if (magnet) AddTorrentParams.parseMagnetUri(uri).infoHashes.best.toHex() else ""
         require(magnet) { "Open this video using direct streaming." }
+        return synchronized(this) {
         val mode = "stream"
         val existing = jobs.values.firstOrNull { it.snapshot().optString("hash") == hash && hash.isNotBlank() && it.snapshot().optString("mode") == mode && it.snapshot().optString("state") != "cancelled" }
         if (existing != null) {
             if (existing.snapshot().optString("state") in listOf("paused", "failed")) resume(existing.id)
-            return existing.snapshot()
+            return@synchronized existing.snapshot()
         }
         if (mode == "stream") jobs.values.filter { it.snapshot().optString("mode") == "stream" }.forEach { endStream(it, true) }
         val id = UUID.randomUUID().toString()
@@ -76,7 +77,8 @@ class Transfers(private val app: YoinkApp) {
         jobs[id] = job
         persist()
         app.io.execute { runCatching { startStream(job) }.onFailure { fail(job, it) } }
-        return job.snapshot()
+        job.snapshot()
+        }
     }
     private fun startStream(job: Job) {
         streamCleanup.get(30, TimeUnit.SECONDS)

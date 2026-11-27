@@ -16,6 +16,9 @@ const icons = {
   clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
   spark:'<path d="m12 2 3 7 7 3-7 3-3 7-3-7-7-3 7-3Z"/>',
   link:'<path d="m10 7 3-3a5 5 0 0 1 7 7l-4 4M14 17l-3 3a5 5 0 0 1-7-7l4-4m0 8 8-8"/>',
+  download:'<path d="M12 3v12m-6-6 6 6 6-6M4 16v5h16v-5"/>',
+  rotate:'<path d="M19 7a8 8 0 1 1-7-3m0-3 4 3-4 4"/>',
+  cast:'<rect x="3" y="3" width="18" height="14" rx="2"/><path d="M3 14a7 7 0 0 1 7 7M3 18a3 3 0 0 1 3 3M3 21h.01"/>',
   tv:'<rect x="3" y="5" width="18" height="13" rx="2"/><path d="M8 22h8m-4-4v4"/>'
 };
 const icon = name => `<svg viewBox="0 0 24 24" aria-hidden="true">${icons[name] || icons.play}</svg>`;
@@ -60,7 +63,7 @@ let page = 'home', meta = null, selectedSeason = 1, browseType = 'movie', browse
 let focusedBeforeOverlay = null, renderVersion = 0, drawerContext = null, preparing = null, playerMode = 'closed', sourceVersion = 0;
 let toastTimer, detailReturn = 'explore';
 function toast(message) { $('#toast').textContent = message; $('#toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => $('#toast').hidden = true, 6500); }
-async function guard(fn) { try { return await fn(); } catch (error) { if(isRemote)$('#connection').textContent='Disconnected · Keep Yoink open on your TV'; toast(error.message); } }
+async function guard(fn) { try { return await fn(); } catch (error) { if(isRemote&&/disconnected|scan the qr/i.test(error.message))$('#connection').textContent='Disconnected · Keep Yoink open on your TV'; toast(error.message); } }
 document.addEventListener('click', event => {
   const target = event.target.closest('[data-do]'); if (target && !target.disabled) guard(() => actions.get(target.dataset.do)?.(event));
 });
@@ -135,8 +138,8 @@ for (const tab of ['home','explore','library']) { const el = $(`[data-tab="${tab
 $('#phoneButton').innerHTML = icon('phone'); $('#phoneButton').onclick = () => guard(() => api('phoneRemote'));
 $('#settingsButton').innerHTML = icon('settings'); $('#settingsButton').onclick = () => guard(() => navigate('settings'));
 $('#nowPlaying').innerHTML = icon('play'); $('#nowPlaying').onclick = () => guard(() => api('maximize'));
-if (isRemote) { $('#phoneButton').hidden = true; $('#settingsButton').hidden = true; }
-async function sync() { state = await api('state'); headerState(); if (isRemote) await updateRemotePlayer(); }
+if (isRemote) { $('#phoneButton').innerHTML=icon('cast'); $('#phoneButton').title='Cast from this device'; $('#phoneButton').onclick=()=>guard(castMenu); $('#settingsButton').innerHTML=icon('download'); $('#settingsButton').title='Downloads to this device'; $('#settingsButton').onclick=()=>guard(downloadsMenu); }
+async function sync() { state = await api('state'); headerState(); if (isRemote) { await updateRemotePlayer(); renderPhoneDownloads(); } }
 async function navigate(next, options = {}) {
   rememberFocus(); sourceVersion++; closeOverlays(); page = next; renderVersion++; main.scrollTop = 0; headerState();
   if (actions.size > 15000) actions.clear();
@@ -211,7 +214,7 @@ async function detail(version) {
   const records = Object.values(state.progress).filter(p=>p.meta?.id===full.id&&p.fraction<.97&&p.fraction>.01).sort((a,b)=>b.updated-a.updated);
   const resume = records[0]; const seasons=[...new Set(videos.map(v=>v.season))];
   if (!seasons.includes(selectedSeason)) selectedSeason = resume?.season || videos.find(v=>released(v)&&!state.seen[epKey(full,v)]&&(state.progress[epKey(full,v)]?.fraction||0)<.97)?.season || seasons[0] || 1;
-  main.innerHTML = `<section class="detail">${img(full.background,'detail-art')}<button class="back" data-do="${action(()=>navigate(detailReturn,{restore:true}))}">${icon('back')}Back to ${detailReturn==='home'?'Home':detailReturn==='library'?'Library':'browse'}</button><div class="detail-content">${img(full.poster,'detail-poster')}<div class="detail-copy"><span class="eyebrow">${full.type==='series'?'TV series':'Movie'}</span><h1>${esc(full.name)}</h1><div class="metadata"><span>${esc(full.releaseInfo||'')}</span>${full.imdbRating?`<span class="warning">★ IMDb ${esc(full.imdbRating)}</span>`:''}<span>${esc((full.genres||[]).join(' · '))}</span><span>${esc(full.runtime||'')}</span></div><p class="description">${esc(full.description||'')}</p><div class="actions">${full.type==='movie'?button(resume?'Continue watching':'Play',()=>playTitle(full), 'primary','play'):''}${button(state.favorites[full.id]?'Saved':'Save to library',()=>favorite(full),state.favorites[full.id]?'active':'','library')}${button(state.seen[epKey(full)]?'Seen':'Mark seen',()=>markSeen(full,null),'','check')}${full.type==='movie'?button('View sources',()=>openSources(full),'','more'):''}</div></div></div></section>`;
+  main.innerHTML = `<section class="detail">${img(full.background,'detail-art')}<button class="back" data-do="${action(()=>navigate(detailReturn,{restore:true}))}">${icon('back')}Back to ${detailReturn==='home'?'Home':detailReturn==='library'?'Library':'browse'}</button><div class="detail-content">${img(full.poster,'detail-poster')}<div class="detail-copy"><span class="eyebrow">${full.type==='series'?'TV series':'Movie'}</span><h1>${esc(full.name)}</h1><div class="metadata"><span>${esc(full.releaseInfo||'')}</span>${full.imdbRating?`<span class="warning">★ IMDb ${esc(full.imdbRating)}</span>`:''}<span>${esc((full.genres||[]).join(' · '))}</span><span>${esc(full.runtime||'')}</span></div><p class="description">${esc(full.description||'')}</p><div class="actions">${full.type==='movie'?button(resume?'Continue watching':'Play',()=>playTitle(full), 'primary','play'):''}${button(state.favorites[full.id]?'Saved':'Save to library',()=>favorite(full),state.favorites[full.id]?'active':'','library')}${button(state.seen[epKey(full)]?'Seen':'Mark seen',()=>markSeen(full,null),'','check')}${isRemote&&full.type==='movie'?button('Download to this device',()=>downloadTitle(full), '', 'download'):''}${full.type==='movie'?button('View sources',()=>openSources(full),'','more'):''}</div></div></div></section>`;
   const primary=main.querySelector('.detail .primary');if(primary)primary.dataset.key='detail-play';
   const detailButtons=main.querySelectorAll('.detail .actions button');detailButtons.forEach((el,i)=>{if(el!==primary)el.dataset.key=`detail-action-${i}`;});
   if (full.type==='series') {
@@ -236,7 +239,7 @@ async function favorite(m) { const key=focusKey(document.activeElement);state=aw
 async function markSeen(m,v) { const from=focusKey(document.activeElement);const key=epKey(m,v); state=await api('seen',{key,seen:!state.seen[key]}); if (page==='detail') await navigate('detail',{focus:from,restore:true}); }
 function episodeMenu(m,v) {
   const key=epKey(m,v);
-  showModal(`<span class="eyebrow">${episodeLabel(v)}</span><h2>${esc(v.title||m.name)}</h2>${released(v)?button('Play',()=>{closeModal();playTitle(m,v);},'menu-item','play'):`<p class="warning">${esc(countdown(v))}</p>`}${button('View sources',()=>{closeModal();openSources(m,v);},'menu-item','more')}${button(state.episodeSaves?.[key]?'Unsave episode':'Save episode',async()=>{state=await api('episodeFavorite',{meta:m,episode:v,saved:!state.episodeSaves?.[key]});closeModal();if(page==='detail'){episodeGrid();updateBars();focusPage({focus:`key:options-${key}`});}},'menu-item','library')}${button(state.seen[key]?'Mark unwatched':'Mark watched',()=>{closeModal();markSeen(m,v);},'menu-item','check')}${button('Close',closeModal,'soft')}`);
+  showModal(`<span class="eyebrow">${episodeLabel(v)}</span><h2>${esc(v.title||m.name)}</h2>${released(v)?button('Play',()=>{closeModal();playTitle(m,v);},'menu-item','play'):`<p class="warning">${esc(countdown(v))}</p>`}${isRemote&&released(v)?button('Download to this device',()=>downloadTitle(m,v),'menu-item','download'):''}${button('View sources',()=>{closeModal();openSources(m,v);},'menu-item','more')}${button(state.episodeSaves?.[key]?'Unsave episode':'Save episode',async()=>{state=await api('episodeFavorite',{meta:m,episode:v,saved:!state.episodeSaves?.[key]});closeModal();if(page==='detail'){episodeGrid();updateBars();focusPage({focus:`key:options-${key}`});}},'menu-item','library')}${button(state.seen[key]?'Mark unwatched':'Mark watched',()=>{closeModal();markSeen(m,v);},'menu-item','check')}${button('Close',closeModal,'soft')}`);
 }
 function playInfo(m,v) { const {videos,...brief}=m; return {meta:brief,name:`${m.name}${v?` · ${episodeLabel(v)} · ${v.title||''}`:''}`,season:v?.season||0,episode:v?.episode||0,key:epKey(m,v)}; }
 async function playTitle(m,v=null) {
@@ -260,7 +263,7 @@ async function startSource(source,m,v) {
     const job=await api('add',{source,meta:m,season:v?.season||0,episode:v?.episode||0,name:info.name,mode:'stream'});
     if(request!==sourceVersion){await api('cancelPlay',{id:job.id});return;}
     await playJob(job,info);
-  } catch (error) { if(request!==sourceVersion)return;showModal(`<h2>Unable to start this source</h2><p>${esc(error.message)}</p><div class="actions">${button('View sources',()=>{closeModal();openSources(m,v);},'primary')}${button('Close',closeModal)}</div>`); }
+  } catch (error) { if(request!==sourceVersion)return;showModal(`<h2>Unable to start this source</h2><p>${esc(error.message)}</p><div class="actions">${isRemote&&released(v)?button('Download to this device',()=>downloadTitle(m,v),'menu-item','download'):''}${button('View sources',()=>{closeModal();openSources(m,v);},'primary')}${button('Close',closeModal)}</div>`); }
 }
 async function playJob(job,info=null) {
   preparing={id:job.id,info:info||{...job,key:epKey(job.meta||{},job),jobId:job.id}};
@@ -288,7 +291,7 @@ async function openSources(m,v=null,refresh=false) {
   focusFirst($('#drawer'));
   try {
     const result=await api('sources',{meta:m,season:v?.season||0,episode:v?.episode||0,refresh}); if(version!==sourceVersion||$('#drawer').hidden)return;
-    $('#drawer').innerHTML=`<div class="drawer-head"><div><h2>Sources</h2><p class="muted small">${esc(m.name)}${v?' · '+episodeLabel(v):''}</p></div>${button('Close',closeDrawer,'icon-button','close')}</div><p class="muted small">Play chooses the strongest source automatically. Choose an alternative here.</p><div class="provider-status">${result.providers.map(p=>`<span title="${esc(p.error||'')}">${esc(p.name)} · ${p.error?'Unavailable':p.count}</span>`).join('')}</div>${result.items.length?result.items.map((s,i)=>`<article class="source"><h3>${esc(s.name)}</h3><p>${i===0?'Best match · ':''}${esc(s.provider)} · ${s.seeds||0} seeds · ${esc(s.sizeLabel||formatBytes(s.size))}</p>${s.seeds===0?'<p class="warning">No active seeds reported. Playback may not start.</p>':''}<div class="actions">${button('Play',()=>startSource(s,m,v),'primary','play')}</div></article>`).join(''):empty('No matching sources','Try again later or change provider addresses in Settings.')}<div class="actions">${button('Refresh',()=>openSources(m,v,true),'soft')}${isRemote?'':button('Provider settings',()=>navigate('settings'),'soft')}</div>`;
+    $('#drawer').innerHTML=`<div class="drawer-head"><div><h2>Sources</h2><p class="muted small">${esc(m.name)}${v?' · '+episodeLabel(v):''}</p></div>${button('Close',closeDrawer,'icon-button','close')}</div><p class="muted small">Play chooses the strongest source automatically. Choose an alternative here.</p><div class="provider-status">${result.providers.map(p=>`<span title="${esc(p.error||'')}">${esc(p.name)} · ${p.pending?'Still checking':p.error?'Unavailable':p.count}</span>`).join('')}</div>${result.items.length?result.items.map((s,i)=>`<article class="source"><h3>${esc(s.name)}</h3><p>${i===0?'Best match · ':''}${esc(s.provider)} · ${s.seeds||0} seeds · ${esc(s.sizeLabel||formatBytes(s.size))}</p>${s.seeds===0?'<p class="warning">No active seeds reported. Playback may not start.</p>':''}<div class="actions">${button('Play',()=>startSource(s,m,v),'primary','play')}${isRemote?button('Download to this device',()=>downloadTitle(m,v,s),'','download'):''}</div></article>`).join(''):empty('No matching sources','Try again later or change provider addresses in Settings.')}<div class="actions">${button('Refresh',()=>openSources(m,v,true),'soft')}${isRemote?'':button('Provider settings',()=>navigate('settings'),'soft')}</div>`;
     $('#drawer').querySelectorAll('.source').forEach((el,i)=>{const play=el.querySelector('.primary');if(play)play.dataset.key=`source-${i}-play`;});
     focusFirst($('#drawer'));
   } catch(error) { if(version===sourceVersion) {$('#drawer').innerHTML=`<h2>Sources unavailable</h2><p class="error">${esc(error.message)}</p>${button('Try again',()=>openSources(m,v))}${button('Close',closeDrawer)}`;focusFirst($('#drawer'));} }
@@ -373,7 +376,7 @@ function settings() {
 async function saveProviders() {
   const s={...state.settings};for(const key of ['pirateBay','yts','x1337','kickass']){s[`${key}Enabled`]=$(`#${key}Enabled`).value==='yes';const url=$(`#${key}URL`).value.trim().replace(/\/+$/,'');if(!/^https:\/\//i.test(url))return toast('Provider addresses must start with https://.');s[`${key}URL`]=url;}state=await api('saveSettings',s);toast('Source settings saved.');
 }
-function notices() { showModal(`<h2>Open source notices</h2><p>LibVLC · VideoLAN · LGPL 2.1 or later.<br>libtorrent4j · Alden Torres · MIT.<br>libtorrent · Arvid Norberg and contributors · BSD 3-Clause.<br>yt-dlp · Unlicense.<br>youtubedl-android · yausername and contributors · GPL 3.0.<br>OkHttp · Square · Apache 2.0.<br>jsoup · Jonathan Hedley · MIT.<br>NanoHTTPD · NanoHTTPD contributors · BSD 3-Clause.<br>JNA · JNA contributors · Apache 2.0.<br>ZXing · ZXing contributors · Apache 2.0.<br>Kotlin and AndroidX · Apache 2.0.</p><p>Full notices and licence texts are included in the installation package. Source code and build instructions accompany this TV edition.</p>${button('Close',closeModal)}`); }
+function notices() { showModal(`<h2>Open source notices</h2><p>LibVLC · VideoLAN · LGPL 2.1 or later.<br>libtorrent4j · Alden Torres · MIT.<br>libtorrent · Arvid Norberg and contributors · BSD 3-Clause.<br>yt-dlp · Unlicense.<br>youtubedl-android · yausername and contributors · GPL 3.0.<br>OkHttp · Square · Apache 2.0.<br>jsoup · Jonathan Hedley · MIT.<br>NanoHTTPD · NanoHTTPD contributors · BSD 3-Clause.<br>JNA · JNA contributors · Apache 2.0.<br>ZXing · ZXing contributors · Apache 2.0.<br>Android AirPlay Server / UxPlay · GPL 3.0.<br>libplist / FFmpeg audio decoders · LGPL 2.1 or later.<br>OpenSSL / Oboe · Apache 2.0.<br>Kotlin and AndroidX · Apache 2.0.</p><p>Full notices and licence texts are included in the installation package. Source code and build instructions accompany this TV edition.</p>${button('Close',closeModal)}`); }
 function spatial(event) {
   if (isRemote) return;
   if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.key))return;
@@ -433,17 +436,90 @@ async function updateRemotePlayer() {
   $('#remotePlayer').hidden = !p.open;
   document.body.classList.toggle('has-player', !!p.open);
   $('#remoteTitle').textContent=p.name||'Playing on your TV';
+  $('#remoteRotate').hidden=!p.cast;
+  $('#remoteSeek').hidden=!!p.mirroring; $('.remote-transport').hidden=!!p.mirroring;
   $('#remoteToggle').textContent=p.playing?'Pause':'Play';
   $('#remoteTime').textContent=`${time(p.time||0)} / ${time(p.length||0)}`;
   const seek=$('#remoteSeek'); seek.disabled=!p.seekable; if(document.activeElement!==seek)seek.value=p.length?Math.round(p.time/p.length*1000):0;
 }
 if(isRemote){
-  $('#remoteToggle').onclick=()=>guard(async()=>{await api('control',{action:'toggle'});await updateRemotePlayer();});
+  $('#remoteRotate').onclick=()=>guard(()=>api('rotateCast'));
+  $('#remoteToggle').onclick=()=>guard(async()=>{$('#remoteToggle').textContent=$('#remoteToggle').textContent==='Pause'?'Play':'Pause';await api('control',{action:'toggle'});await updateRemotePlayer();});
   $('#remoteBack').onclick=()=>guard(()=>api('control',{action:'skip',seconds:-10}));
   $('#remoteForward').onclick=()=>guard(()=>api('control',{action:'skip',seconds:10}));
-  $('#remoteStop').onclick=()=>guard(async()=>{await api('control',{action:'stop'});await updateRemotePlayer();});
+  $('#remoteStop').onclick=()=>guard(async()=>{if(localCast)await endLocalCast();else await api('control',{action:'stop'});await updateRemotePlayer();});
   $('#remoteSeek').onchange=e=>guard(()=>api('control',{action:'seek',fraction:Number(e.target.value)/1000}));
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)guard(()=>sync());});
 }
 
 guard(()=>navigate('home'));
+
+let phoneDownloadView = false;
+let localCast = null;
+const downloadSamples = new Map();
+async function downloadTitle(m,v=null,source=null) {
+  if(v&&!released(v))return toast(countdown(v));
+  showModal(`<h2>Download to this device</h2><p>${esc(m.name)}${v?' · '+episodeLabel(v):''}</p><p class="muted small">${source?'Original file from the selected source.':'Choose a preferred quality; Yoink finds the closest available file.'} The file saves in your browser’s downloads, then Files. Nothing is saved permanently on the TV. Keep Yoink open on the TV.</p><div class="actions">${(source?[0]:[720,1080,2160]).map(q=>button(q?`${q}p`:'Download original file',async()=>{const job=await api('phoneDownload',{...playInfo(m,v),source,quality:q});closeDrawer();await downloadsMenu();},q===(state.settings.quality||1080)?'primary':'')).join('')}${button('Cancel',closeModal,'soft')}</div>`);
+}
+async function downloadsMenu() {
+  phoneDownloadView=true;
+  state.phoneDownloads=await api('phoneDownloads');
+  showModal(`<h2>Downloads to this device</h2><div id="phoneDownloads"></div>${button('Done',()=>{phoneDownloadView=false;closeModal();},'soft')}`);
+  renderPhoneDownloads();
+}
+function renderPhoneDownloads() {
+  if(!isRemote)return;
+  const jobs=state.phoneDownloads||[];
+  $('#settingsButton').setAttribute('aria-label', jobs.length?'Downloads to this device · 1 active':'Downloads to this device');
+  const box=$('#phoneDownloads'); if(!box||!phoneDownloadView)return;
+  box.innerHTML=jobs.length?jobs.map(j=>{
+    const now=Date.now(), old=downloadSamples.get(j.id), delivered=j.delivered||0;
+    const rate=old&&now>old.at?(delivered-old.bytes)*1000/(now-old.at):0;
+    downloadSamples.set(j.id,{at:now,bytes:delivered});
+    const ready=!!j.downloadReady, failed=j.state==='failed';
+    const age=Math.floor((now-j.created)/1000);
+    const phase=failed?j.error:!ready?(j.state==='finding'?'Finding the strongest source…':j.stalled?'Waiting for peers…':'Preparing the first video buffer…'):
+      j.progress>=1?'Sent to your browser. Check Downloads or Files.':j.receiving?'Sending to your browser…':'Ready to save';
+    return `<article class="phone-download"><h3>${esc(j.name)}</h3><p role="status">${esc(phase)}</p>${ready?progressBar(j.progress||0):'<span class="loader"></span>'}<p class="muted small">${ready?`${formatBytes(delivered)} of ${formatBytes(j.size)}${rate>0?' · '+formatBytes(rate)+'/s · '+eta((j.size-delivered)/rate):''}`:`${age}s elapsed${j.peers?' · '+j.peers+' peers':''}${age>30?' · This source is taking a while. You can cancel and choose another.':''}`}</p>${ready?`<a class="download-save primary" href="${esc(j.url)}" download="${esc(j.fileName)}">${icon('download')}Save to this device</a><p class="muted small">${esc(j.fileName)} · Original audio included. Some formats need VLC on iPhone. Your browser handles saving and resuming the file.</p>`:''}<div class="actions">${button('Cancel download',async()=>{await api('cancelDownload',{id:j.id});state.phoneDownloads=await api('phoneDownloads');renderPhoneDownloads();},'soft')}</div></article>`;
+  }).join(''):'<p class="muted">Open a movie or an episode’s options and choose Download to this device.</p>';
+  updateBars(box);
+}
+async function castMenu() {
+  showModal(`<h2>Cast to Yoink TV</h2><p>Choose a photo or video from this device, or connect from Photos using AirPlay.</p><div class="actions">${button('Choose photo or video',()=>$('#castFile').click(),'primary','cast')}${button('Connect with AirPlay',async()=>{await api('castInfo');showModal(`<h2>AirPlay is ready</h2><p>In Photos, open a photo or video, tap Share → AirPlay, then choose <strong>Yoink TV</strong>. Enter the code shown on the TV.</p><p class="muted small">You can also use Screen Mirroring in Control Centre. Both devices need the same Wi-Fi. Rotate is available in this remote while casting.</p>${button('Done',closeModal,'primary')}`);},'','phone')}${localCast?button('Stop casting',endLocalCast,'soft','close'):''}${button('Close',closeModal,'soft')}</div>`);
+  if(!$('#castFile')) {
+    const input=document.createElement('input');input.id='castFile';input.type='file';input.accept='image/*,video/*,audio/*';input.hidden=true;
+    input.onchange=()=>guard(async()=>{const file=input.files[0];input.value='';if(file)await castFile(file);});document.body.append(input);
+  }
+}
+async function postCast(path,body) {
+  const response=await fetch(path,{method:'POST',headers:{'X-Yoink-Key':remoteKey,'Content-Type':'application/octet-stream'},body});
+  if(!response.ok){const data=await response.json().catch(()=>({}));throw Error(data.error||'Casting stopped. Keep this page open on the phone.');}
+}
+async function castFile(file) {
+  if(localCast)await endLocalCast();
+  if(file.type.startsWith('image/')) {
+    const url=URL.createObjectURL(file);
+    try {
+      const image=new Image();image.src=url;await image.decode();
+      const scale=Math.min(1,1920/Math.max(image.naturalWidth,image.naturalHeight));
+      const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+      const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.9));if(!blob)throw Error('This photo could not be opened. Try Photos → AirPlay.');
+      await postCast('/cast/photo',blob);closeModal();await updateRemotePlayer();
+    } finally { URL.revokeObjectURL(url); }
+    return;
+  }
+  const result=await api('castBegin',{name:file.name,size:file.size,mime:file.type});
+  const cast={id:result.id,file,active:true};localCast=cast;closeModal();toast('Casting to TV. Keep this page open.');
+  const serve=async()=>{
+    try {
+      while(cast.active) {
+        const read=await api('castNext',{id:cast.id});
+        if(read.stopped)break;
+        if(read.id)await postCast(`/cast/${cast.id}/${read.id}`,file.slice(read.offset,read.offset+read.length));
+      }
+    }catch(e){if(cast.active){toast(e.message);await api('castStop').catch(()=>{});}}
+    finally{cast.active=false;if(localCast===cast)localCast=null;}
+  };
+  serve();await updateRemotePlayer();
+}
+async function endLocalCast() { if(localCast)localCast.active=false;localCast=null;await api('castStop');closeModal();await updateRemotePlayer(); }

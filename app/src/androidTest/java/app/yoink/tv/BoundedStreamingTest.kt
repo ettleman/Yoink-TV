@@ -67,6 +67,7 @@ class BoundedStreamingTest {
             assertNull("A stream must not remain as a saved download", app.transfers.get(id))
         } finally {
             app.transfers.remove(id)
+            app.store.update("progress", "bounded-fixture", null)
             instrumentation.runOnMainSync { activity.finish() }
         }
     }

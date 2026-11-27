@@ -14,6 +14,7 @@ import java.util.concurrent.TimeUnit
 class Catalog(private val store: Store) {
     val http = OkHttpClient.Builder().connectTimeout(12, TimeUnit.SECONDS).readTimeout(22, TimeUnit.SECONDS).callTimeout(30, TimeUnit.SECONDS).build()
     private val workers = Executors.newFixedThreadPool(5)
+    private val sourceWorkers = Executors.newFixedThreadPool(8)
     private val cache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, JSONObject>>()
     fun text(url: String): String {
         require(url.startsWith("https://") || url.startsWith("http://")) { "Enter an HTTP or HTTPS address." }
@@ -60,7 +61,8 @@ class Catalog(private val store: Store) {
         return json("items" to JSONArray(items.take(60)))
     }
     fun search(args: JSONObject): JSONObject {
-        val tasks = listOf("movie", "series").map { type -> workers.submit(Callable { runCatching { browse(JSONObject(args.toString()).put("type", type)).getJSONArray("items").objects() }.getOrElse { emptyList() } }) }
+        val types = args.optString("type").takeIf { it in listOf("movie", "series") }?.let { listOf(it) } ?: listOf("movie", "series")
+        val tasks = types.map { type -> workers.submit(Callable { runCatching { browse(JSONObject(args.toString()).put("type", type)).getJSONArray("items").objects() }.getOrElse { emptyList() } }) }
         val items = tasks.flatMap { it.get(35, TimeUnit.SECONDS) }.distinctBy { it.optString("id") }
         return json("items" to JSONArray(items))
     }
@@ -80,21 +82,50 @@ class Catalog(private val store: Store) {
         }.trim().take(200)
         require(query.isNotEmpty()) { "Enter a title to find sources." }
         val settings = store.settings()
-        val cacheKey = "sources:$query:${settings}"
+        val cacheKey = "sources:$query:${settings}:${args.optInt("quality", settings.optInt("quality", 1080))}"
         if (!args.optBoolean("refresh")) cache[cacheKey]?.let { if (System.currentTimeMillis() - it.first < 90_000) return JSONObject(it.second.toString()) }
         val providers = listOf("pirateBay", "yts", "x1337", "kickass").filter { settings.optBoolean("${it}Enabled", true) }
-        val tasks = providers.map { provider -> workers.submit(Callable {
+        val completed = java.util.concurrent.ExecutorCompletionService<Pair<JSONObject, List<JSONObject>>>(sourceWorkers)
+        providers.forEach { provider -> completed.submit(Callable {
             try {
                 val results = provider(provider, query)
                 Pair(json("name" to providerName(provider), "count" to results.size), results)
             } catch (e: Exception) { Pair(json("name" to providerName(provider), "count" to 0, "error" to (e.message ?: "Unavailable")), emptyList()) }
         }) }
-        val responses = tasks.map { it.get(35, TimeUnit.SECONDS) }
-        val maxHeight = settings.optInt("quality", 1080)
-        val rows = responses.flatMap { it.second }.distinctBy { it.optString("hash").ifBlank { it.optString("detail") } }
-            .filter { title.isBlank() || ReleaseMatcher.matches(it.optString("name"), title, season, episode, meta.optString("releaseInfo").take(4)) }
-            .sortedByDescending { ReleaseMatcher.score(it.optString("name"), it.optInt("seeds"), maxHeight) }
-        return json("items" to JSONArray(rows), "providers" to JSONArray(responses.map { it.first }), "query" to query).also { cache[cacheKey] = System.currentTimeMillis() to it }
+        val responses = mutableListOf<Pair<JSONObject, List<JSONObject>>>()
+        fun matching(row: JSONObject) = title.isBlank() || ReleaseMatcher.matches(row.optString("name"), title, season, episode, meta.optString("releaseInfo").take(4))
+        fun result(complete: Boolean): JSONObject {
+            val maxHeight = args.optInt("quality", settings.optInt("quality", 1080))
+            val rows = responses.flatMap { it.second }.distinctBy { it.optString("hash").ifBlank { it.optString("detail") } }.filter(::matching)
+                .sortedByDescending { ReleaseMatcher.score(it.optString("name"), it.optInt("seeds"), maxHeight) }
+            val status = responses.map { it.first } + if (complete) emptyList() else providers.map(::providerName).filter { name -> responses.none { it.first.optString("name") == name } }.map { json("name" to it, "count" to 0, "pending" to true) }
+            return json("items" to JSONArray(rows), "providers" to JSONArray(status), "query" to query)
+        }
+        // Return healthy matches promptly. Slow providers continue warming the cache.
+        val started = System.nanoTime()
+        var deadline = started + TimeUnit.SECONDS.toNanos(12)
+        var healthy = false
+        while (responses.size < providers.size) {
+            val left = deadline - System.nanoTime()
+            if (left <= 0) break
+            val future = completed.poll(left, TimeUnit.NANOSECONDS) ?: break
+            val response = future.get(); responses += response
+            if (!healthy && response.second.any { it.optInt("seeds") > 0 && matching(it) }) {
+                healthy = true; deadline = minOf(deadline, System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(750))
+            }
+        }
+        val immediate = result(responses.size == providers.size)
+        cache[cacheKey] = System.currentTimeMillis() to immediate
+        if (responses.size < providers.size) java.util.concurrent.CompletableFuture.runAsync {
+            val limit = started + TimeUnit.SECONDS.toNanos(35)
+            while (responses.size < providers.size) {
+                val left = limit - System.nanoTime(); if (left <= 0) break
+                val next = completed.poll(left, TimeUnit.NANOSECONDS) ?: break
+                responses += next.get()
+            }
+            cache[cacheKey] = System.currentTimeMillis() to result(responses.size == providers.size)
+        }
+        return immediate
     }
     fun resolve(source: JSONObject): String {
         val magnet = source.optString("magnet")

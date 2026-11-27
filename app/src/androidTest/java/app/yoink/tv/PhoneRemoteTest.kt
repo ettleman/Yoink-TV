@@ -50,6 +50,10 @@ class PhoneRemoteTest {
                 assertTrue("Phone play must reach the native TV player", playback.optBoolean("playing") && playback.optLong("time") > 1000)
                 request("control", json("action" to "pause")); Thread.sleep(300)
                 assertFalse(request("playback").second.getJSONObject("result").getBoolean("playing"))
+                val native = MainActivity::class.java.getDeclaredField("player").also { it.isAccessible = true }.get(activity) as org.videolan.libvlc.MediaPlayer
+                val pausedBy = System.currentTimeMillis() + 2000
+                while (native.isPlaying && System.currentTimeMillis() < pausedBy) Thread.sleep(50)
+                assertFalse("A late saved-position seek must not undo pause", native.isPlaying)
                 request("control", json("action" to "seek", "fraction" to .5))
                 request("control", json("action" to "play")); Thread.sleep(2000)
                 assertTrue(request("playback").second.getJSONObject("result").getLong("time") > 10_000)
@@ -61,6 +65,8 @@ class PhoneRemoteTest {
         } finally { instrumentation.runOnMainSync { activity.finish() } }
     }
     @Test fun displayedQrCanBeDecodedAndLegacyMediaIsRemovedWithoutLosingLibrary() {
+        val cleanupApp = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as YoinkApp
+        listOf("bounded-fixture", "remote-test-fixture", "phone-concurrent-fixture").forEach { cleanupApp.store.update("progress", it, null) }
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val activity = instrumentation.startActivitySync(Intent(instrumentation.targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as MainActivity
         val app = activity.application as YoinkApp
