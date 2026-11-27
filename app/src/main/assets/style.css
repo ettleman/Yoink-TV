@@ -79,7 +79,7 @@ select { padding:9px 16px; font-size:13px; max-width:180px; min-height:38px; } o
 #shade { position:fixed; inset:0; z-index:20; background:#0009; } #modal { position:fixed; z-index:23; top:50%; left:50%; transform:translate(-50%,-50%); width:min(580px,88vw); max-height:85vh; overflow:auto; padding:28px; border-radius:24px; border:1px solid #ffffff38; background:linear-gradient(145deg,#2a303bf9,#111620fd); box-shadow:0 24px 110px #000b,inset 0 1px #ffffff20; }
 .modal h2 { margin-bottom:12px; } .modal p { color:#b9c0ce; font-size:14px; margin:10px 0 16px; } .modal .actions { flex-wrap:wrap; margin-top:18px; } .modal input:not([type=checkbox]),.modal select { display:block; padding:12px 15px; width:100%; margin:10px 0; border-radius:12px; max-width:none; } .modal label { display:block; font-size:13px; color:var(--muted); margin-top:14px; } .modal .menu-item { display:flex; width:100%; justify-content:flex-start; border-radius:13px; margin:8px 0; }
 .modal .pick { display:flex; gap:20px; align-items:center; } .modal .pick img { width:120px; border-radius:12px; }
-.download { display:flex; gap:20px; padding:18px; border:1px solid var(--line); border-radius:18px; background:var(--glass); margin:14px 4px; align-items:center; } .download .art { width:70px; height:94px; flex-shrink:0; object-fit:cover; border-radius:9px; } .download .info { flex:1; } .download h3 { font-size:16px; margin-bottom:7px; } .download p { color:var(--muted); font-size:12px; } .download .actions { margin-top:11px; flex-wrap:wrap; } .download button { font-size:12px; padding:8px 14px; min-height:34px; } .download .progress { margin:12px 0 6px; height:4px; }
+.stream-status { display:flex; gap:20px; padding:18px; border:1px solid var(--line); border-radius:18px; background:var(--glass); margin:14px 4px; align-items:center; } .stream-status .art { width:70px; height:94px; flex-shrink:0; object-fit:cover; border-radius:9px; } .stream-status .info { flex:1; } .stream-status h3 { font-size:16px; margin-bottom:7px; } .stream-status p { color:var(--muted); font-size:12px; } .stream-status .actions { margin-top:11px; flex-wrap:wrap; } .stream-status button { font-size:12px; padding:8px 14px; min-height:34px; } .stream-status .progress { margin:12px 0 6px; height:4px; }
 .settings-grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; } .settings-card { border:1px solid var(--line); border-radius:18px; padding:21px; background:var(--glass); } .settings-card h2 { margin-bottom:13px; } .settings-card p { font-size:13px; color:var(--muted); margin:8px 0 16px; } .settings-card label { display:block; font-size:13px; color:#c4c9d2; margin:12px 0; } .settings-card select,.settings-card input { display:block; margin:9px 0; max-width:none; width:100%; padding:10px 14px; border-radius:12px; font-size:13px; } .settings-card button { font-size:13px; padding:9px 15px; min-height:37px; }
 .channel-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; padding:6px 4px; } .channel { min-height:100px; border-radius:15px; flex-direction:column; white-space:normal; font-size:14px; } .channel img { height:35px; max-width:100px; object-fit:contain; } .channel .small { color:var(--muted); font-size:11px; }
 #toast { position:fixed; z-index:40; bottom:28px; left:50%; transform:translateX(-50%); border:1px solid #ffffff36; background:#27303af7; padding:14px 24px; border-radius:16px; box-shadow:0 12px 40px #0008; max-width:80%; font-size:14px; line-height:1.5; }
@@ -89,3 +89,82 @@ select { padding:9px 16px; font-size:13px; max-width:180px; min-height:38px; } o
 @media(min-width:1400px) { :root { font-size:20px; } header { height:100px; } main { height:calc(100% - 100px); } nav button { font-size:19px; min-width:148px; min-height:50px; } .grid { grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:24px; } .episode-image { height:170px; } .episode-body h3 { font-size:18px; } .episode-body p,.episode-footer { font-size:14px; } .rail .poster { flex-basis:190px; } .rail .landscape { flex-basis:360px; } }
 @media(max-width:800px) { nav button { min-width:88px; padding:9px 12px; } .utilities { gap:6px; } .icon-button { width:36px; height:36px; } .episode-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .settings-grid { grid-template-columns:1fr; } .detail-poster { width:90px; } h1 { font-size:28px; } .channel-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @media(prefers-reduced-motion:reduce) { *,*:before,*:after { transition:none!important; animation-duration:.01ms!important; } }
+/* The phone is a controller: content plays on the TV, never in this browser. */
+.phone-remote { width:100%; max-width:100%; height:100vh; height:100dvh; overflow:hidden; -webkit-text-size-adjust:100%; }
+.phone-remote header { height:calc(78px + env(safe-area-inset-top)); padding:calc(12px + env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 12px max(18px,env(safe-area-inset-left)); justify-content:space-between; }
+.remote-heading { display:flex; flex-direction:column; gap:5px; min-width:0; }
+.remote-heading strong { font-size:20px; letter-spacing:-.6px; }
+.remote-heading strong span { font-size:12px; color:var(--muted); letter-spacing:0; margin-left:5px; font-weight:500; }
+.remote-heading small { font-size:11px; color:var(--mint); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.phone-remote nav { position:fixed; z-index:30; left:max(14px,env(safe-area-inset-left)); right:max(14px,env(safe-area-inset-right)); bottom:calc(12px + env(safe-area-inset-bottom)); height:60px; background:linear-gradient(135deg,#333942ee,#171c24f5); backdrop-filter:blur(28px); -webkit-backdrop-filter:blur(28px); box-shadow:0 12px 32px #0008,inset 0 1px #ffffff20; }
+.phone-remote nav button { flex:1; min-width:0; padding:8px 5px; min-height:0; font-size:13px; gap:7px; border-radius:26px; }
+.phone-remote nav button svg { width:20px; height:20px; }
+.phone-remote .utilities { position:static; flex-shrink:0; margin-left:8px; }
+.phone-remote main { width:100%; max-width:100%; height:calc(100% - 78px - env(safe-area-inset-top)); overflow-x:hidden; overscroll-behavior-x:none; padding:12px max(18px,env(safe-area-inset-right)) calc(105px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left)); -webkit-overflow-scrolling:touch; }
+.phone-remote.has-player main { padding-bottom:calc(285px + env(safe-area-inset-bottom)); }
+.phone-remote h1 { font-size:29px; }
+.phone-remote h2 { font-size:20px; }
+.phone-remote .section-head { gap:10px; align-items:flex-start; flex-wrap:wrap; }
+.phone-remote .section-head .chips { width:100%; }
+.phone-remote .chips { min-width:0; max-width:calc(100% + 8px); touch-action:pan-x; overscroll-behavior-x:contain; }
+.phone-remote .chips button { min-height:42px; }
+.phone-remote .field { padding:0 12px; gap:8px; min-width:0; }
+.phone-remote .field input { min-width:0; font-size:16px; padding:14px 0; }
+.phone-remote .field button { font-size:0; padding:6px; }
+.phone-remote .field button svg { width:20px; }
+.phone-remote .home-hero { padding:15px 0 0; }
+.phone-remote .brand { font-size:42px; gap:10px; }
+.phone-remote .brand svg { width:49px; height:49px; }
+.phone-remote .home-hero>.muted { font-size:13px; margin-bottom:20px; }
+.phone-remote .actions { flex-wrap:wrap; }
+.phone-remote .home-hero .actions { gap:8px; }
+.phone-remote .home-hero .actions button { font-size:12px; padding:10px 13px; }
+.phone-remote .grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.phone-remote .rail .poster { flex-basis:132px; }
+.phone-remote .rail .landscape { flex-basis:245px; }
+.phone-remote .poster .caption strong { font-size:13px; }
+.phone-remote .detail-art { width:100%; right:-18px; }
+.phone-remote .detail-content { gap:15px; }
+.phone-remote .detail-copy { min-width:0; }
+.phone-remote .detail h1 { font-size:25px; margin-top:7px; overflow-wrap:anywhere; }
+.phone-remote .detail-poster { width:80px; }
+.phone-remote .detail .actions { gap:8px; }
+.phone-remote .detail .actions button { padding:10px 12px; white-space:normal; min-height:44px; }
+.phone-remote .metadata { gap:8px; font-size:11px; }
+.phone-remote .description { font-size:12px; -webkit-line-clamp:4; }
+.phone-remote .episodes-heading { flex-wrap:wrap; }
+.phone-remote .episode-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.phone-remote .episode-image { height:auto; aspect-ratio:16/9; }
+.phone-remote .episode-body { padding:11px 10px 5px; }
+.phone-remote .episode-footer { padding-left:10px; gap:5px; }
+.phone-remote .episode-footer button { min-width:44px; min-height:44px; }
+.phone-remote .resume-banner { padding:12px; gap:10px; flex-wrap:wrap; }
+.phone-remote .drawer { inset:calc(8px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom)); width:auto; min-width:0; padding:20px; border-radius:22px; z-index:35; }
+.phone-remote #shade { z-index:34; }
+.phone-remote #modal { width:calc(100% - 28px); max-width:520px; max-height:calc(100dvh - 36px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); padding:22px; z-index:36; }
+.phone-remote .modal input,.phone-remote .modal select { font-size:16px; }
+.phone-remote .modal .pick { gap:16px; }
+.phone-remote .modal .pick img { width:90px; }
+.phone-remote .channel-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.phone-remote .channel { min-width:0; overflow-wrap:anywhere; }
+.phone-remote #toast { width:calc(100% - 36px); max-width:500px; bottom:calc(86px + env(safe-area-inset-bottom)); z-index:45; font-size:13px; }
+.phone-remote button:focus { outline:none; box-shadow:none; }
+.phone-remote button:focus-visible { outline:2px solid var(--mint); }
+#remotePlayer { position:fixed; z-index:29; bottom:calc(84px + env(safe-area-inset-bottom)); left:max(14px,env(safe-area-inset-left)); right:max(14px,env(safe-area-inset-right)); border:1px solid #ffffff30; border-radius:22px; padding:12px 15px; background:linear-gradient(140deg,#2a333df5,#101820f7); backdrop-filter:blur(25px); -webkit-backdrop-filter:blur(25px); box-shadow:0 10px 40px #0006; }
+.remote-playing { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.remote-playing strong { font-size:13px; line-height:1.4; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+#remoteStop { padding:5px 9px; min-height:36px; font-size:11px; background:transparent; border:0; }
+#remoteSeek { width:100%; height:24px; padding:0; border:0; accent-color:var(--mint); box-shadow:none; touch-action:pan-x; }
+.remote-transport { display:flex; align-items:center; gap:7px; }
+.remote-transport span { font-size:10px; color:var(--muted); margin-right:auto; white-space:nowrap; }
+.remote-transport button { padding:7px 10px; min-height:40px; font-size:12px; }
+#remoteToggle { min-width:62px; color:#142820; background:var(--mint); font-weight:700; }
+@media(min-width:600px) { .phone-remote .grid { grid-template-columns:repeat(4,minmax(0,1fr)); } .phone-remote .episode-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } .phone-remote nav { max-width:500px; margin:0 auto; } #remotePlayer { max-width:600px; margin:0 auto; } }
+@media(orientation:landscape) and (max-height:550px) { .phone-remote header { height:62px; padding-top:10px; } .phone-remote main { height:calc(100% - 62px); } .phone-remote .home-hero { max-width:570px; padding-top:0; } .phone-remote .brand { font-size:34px; margin-bottom:3px; } .phone-remote .brand svg { width:40px; height:40px; } .phone-remote .home-hero>.muted { margin-bottom:10px; } .phone-remote .grid { grid-template-columns:repeat(4,minmax(0,1fr)); } .phone-remote .episode-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } .phone-remote .detail-poster { width:100px; } }
+@media(orientation:landscape) and (max-height:550px) {
+  #remotePlayer { display:grid; grid-template-columns:minmax(0,1fr) minmax(280px,1.2fr); column-gap:14px; max-width:740px; padding:8px 14px; }
+  .remote-playing { grid-column:1; grid-row:1; }
+  #remoteSeek { grid-column:1; grid-row:2; }
+  .remote-transport { grid-column:2; grid-row:1 / span 2; }
+  .phone-remote.has-player main { padding-bottom:calc(225px + env(safe-area-inset-bottom)); }
+}

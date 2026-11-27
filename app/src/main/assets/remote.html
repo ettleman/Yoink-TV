@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src https: data:; style-src 'self'; script-src 'self'; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'">
+  <title>Yoink</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body class="phone-remote">
+  <header><div class="remote-heading"><strong>Yoink <span>TV remote</span></strong><small id="connection">Connecting to your TV…</small></div>
+    <nav aria-label="Main navigation" id="navigation">
+      <button data-tab="home" class="nav active"></button>
+      <button data-tab="explore" class="nav"></button>
+      <button data-tab="library" class="nav"></button>
+    </nav>
+    <div class="utilities">
+      <button id="nowPlaying" class="icon-button" title="Return to player" hidden></button>
+      <button id="phoneButton" class="icon-button" title="Use your phone"></button>
+      <button id="settingsButton" class="icon-button" title="Settings"></button>
+    </div>
+  </header>
+  <main id="main" tabindex="-1"></main>
+  <aside id="drawer" class="drawer" hidden aria-label="Sources"></aside>
+  <div id="shade" hidden></div>
+  <section id="modal" class="modal" hidden role="dialog" aria-modal="true"></section>
+  <section id="remotePlayer" hidden aria-label="TV playback controls"><div class="remote-playing"><strong id="remoteTitle"></strong><button id="remoteStop" aria-label="Stop playback">Stop</button></div><input id="remoteSeek" type="range" min="0" max="1000" value="0" aria-label="Seek on TV"><div class="remote-transport"><span id="remoteTime"></span><button id="remoteBack" aria-label="Back 10 seconds">−10s</button><button id="remoteToggle">Pause</button><button id="remoteForward" aria-label="Forward 10 seconds">+10s</button></div></section>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

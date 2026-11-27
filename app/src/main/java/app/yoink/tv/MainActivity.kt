@@ -36,6 +36,10 @@ class MainActivity : Activity() {
     private var mediaInfo = JSONObject()
     private var mini = false
     private var playerOpen = false
+    @Volatile private var tvVisible = false
+    @Volatile private var remoteClosed = false
+    private var phoneRemote: PhoneRemote? = null
+    private var pairingDialog: AlertDialog? = null
     private var resumeAt = 0L
     private var wasPlaying = false
     private var dragging = false
@@ -81,7 +85,6 @@ class MainActivity : Activity() {
                     return if (request.isForMainFrame || request.url.scheme != "https") denied() else null
                 }
                 override fun onPageFinished(view: WebView, url: String) {
-                    if (intent.getStringExtra("page") == "queue") emit("navigate", json("page" to "queue"))
                     intent.data?.takeIf { it.scheme == "magnet" }?.let { emit("link", json("url" to it.toString())); intent.data = null }
                 }
             }
@@ -91,7 +94,7 @@ class MainActivity : Activity() {
         createVideo()
         web.loadUrl("https://yoink.local/index.html")
         handler.post(ticker)
-        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
+        app.io.execute { runCatching { remoteInfo() } }
     }
     private fun denied() = WebResourceResponse("text/plain", "UTF-8", 403, "Blocked", emptyMap(), ByteArrayInputStream(ByteArray(0)))
     private fun createVideo() {
@@ -140,8 +143,7 @@ class MainActivity : Activity() {
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
     private fun startPlayback(url: String, info: JSONObject) {
         val uri = Uri.parse(url)
-        require(uri.scheme in listOf("http", "https", "file", "rtsp", "rtmp")) { "Unsupported video address." }
-        if (uri.scheme == "file") require(File(uri.path.orEmpty()).canonicalPath.startsWith(app.transfers.directory.canonicalPath + "/"))
+        require(uri.scheme in listOf("http", "https", "rtsp", "rtmp")) { "Unsupported video address." }
         saveProgress()
         val previousJob = mediaInfo.optString("jobId")
         if (previousJob.isNotBlank() && previousJob != info.optString("jobId")) app.transfers.get(previousJob)?.snapshot()?.takeIf { it.optString("mode") == "stream" && it.optString("state") != "complete" }?.let { app.transfers.pause(previousJob) }
@@ -261,47 +263,98 @@ class MainActivity : Activity() {
         return super.dispatchKeyEvent(event)
     }
     private fun emit(name: String, value: Any) = runOnUiThread { web.evaluateJavascript("window.onNative&&window.onNative(${JSONObject.quote(name)},${value})", null) }
-    private fun state() = json("favorites" to app.store.objectAt("favorites"), "episodeSaves" to app.store.objectAt("episodeSaves"), "seen" to app.store.objectAt("seen"), "progress" to app.store.objectAt("progress"), "playlists" to app.store.arrayAt("playlists"), "carousels" to app.store.arrayAt("carousels"), "transfers" to app.transfers.list(), "settings" to app.store.settings(), "freeSpace" to app.transfers.directory.usableSpace, "version" to BuildConfig.VERSION_NAME, "device" to "${Build.MANUFACTURER} ${Build.MODEL}", "abis" to JSONArray(Build.SUPPORTED_ABIS.toList()))
+    private fun state() = json("favorites" to app.store.objectAt("favorites"), "episodeSaves" to app.store.objectAt("episodeSaves"), "seen" to app.store.objectAt("seen"), "progress" to app.store.objectAt("progress"), "playlists" to app.store.arrayAt("playlists"), "carousels" to app.store.arrayAt("carousels"), "transfers" to app.transfers.list(), "settings" to app.store.settings(), "freeSpace" to app.transfers.directory.usableSpace, "tvActive" to tvVisible, "version" to BuildConfig.VERSION_NAME, "device" to "${Build.MANUFACTURER} ${Build.MODEL}", "abis" to JSONArray(Build.SUPPORTED_ABIS.toList()))
     inner class Bridge {
         @JavascriptInterface fun request(id: String, method: String, input: String) {
             if (input.length > 1_000_000 || id.length > 100) return
             app.io.execute {
                 try {
                     val args = JSONObject(input)
-                    val result: Any = when (method) {
-                        "state" -> state()
-                        "playback" -> json("open" to playerOpen, "mini" to mini, "playing" to (player?.isPlaying == true), "time" to player?.time, "length" to player?.length, "seekable" to player?.isSeekable, "audioTracks" to JSONArray(player?.audioTracks?.map { json("id" to it.id, "name" to it.name) } ?: emptyList<JSONObject>()), "subtitles" to JSONArray(player?.spuTracks?.map { json("id" to it.id, "name" to it.name) } ?: emptyList<JSONObject>()))
-                        "browse" -> app.catalog.browse(args)
-                        "search" -> app.catalog.search(args)
-                        "detail" -> app.catalog.detail(args)
-                        "sources" -> app.catalog.sources(args)
-                        "favorite" -> { val meta = args.getJSONObject("meta"); require(meta.optString("id").matches(Regex("tt[0-9]+"))); app.store.update("favorites", meta.getString("id"), if (args.optBoolean("saved")) meta else null); state() }
-                        "episodeFavorite" -> { val meta = args.getJSONObject("meta"); val episode = args.getJSONObject("episode"); require(meta.optString("id").matches(Regex("tt[0-9]+"))); val key = "${meta.getString("id")}:${episode.optInt("season")}:${episode.optInt("episode")}"; app.store.update("episodeSaves", key, if (args.optBoolean("saved")) json("meta" to meta, "episode" to episode) else null); state() }
-                        "seen" -> { val key = args.getString("key").take(200); app.store.update("seen", key, if (args.optBoolean("seen")) json("seen" to true) else null); state() }
-                        "saveSettings" -> { app.store.put("settings", args); state() }
-                        "carousels" -> { app.store.put("carousels", args.getJSONArray("items")); state() }
-                        "add" -> app.transfers.add(args)
-                        "pause" -> { app.transfers.pause(args.getString("id")); state() }
-                        "resume" -> { app.transfers.resume(args.getString("id")); state() }
-                        "remove" -> { if (mediaInfo.optString("jobId") == args.getString("id")) runOnUiThread { stopPlayback() }; app.transfers.remove(args.getString("id")); state() }
-                        "file" -> app.transfers.chooseFile(args)
-                        "linkInfo" -> app.transfers.linkInfo(args.getString("url"))
-                        "playlist" -> importPlaylist(args)
-                        "removePlaylist" -> { app.store.put("playlists", JSONArray(app.store.arrayAt("playlists").objects().filter { it.optString("id") != args.optString("id") })); state() }
-                        "playJob" -> { val token = generation.incrementAndGet(); val result = app.transfers.stream(args.getString("id")); val info = args.optJSONObject("info") ?: result.getJSONObject("job"); info.put("jobId", args.getString("id")); info.put("url", result.getString("url")); runOnUiThread { if (generation.get() == token) startPlayback(result.getString("url"), info) }; json("ok" to true) }
-                        "play" -> { generation.incrementAndGet(); val url = args.getString("url"); require(Uri.parse(url).scheme in listOf("https", "http", "rtsp", "rtmp")); runOnUiThread { startPlayback(url, args) }; json("ok" to true) }
-                        "cancelPlay" -> { generation.incrementAndGet(); val job = app.transfers.get(args.optString("id")); if (job?.snapshot()?.optString("mode") == "stream") app.transfers.pause(job.id); json("ok" to true) }
-                        "maximize" -> { runOnUiThread { setMini(false) }; json("ok" to true) }
-                        "stop" -> { runOnUiThread { stopPlayback() }; json("ok" to true) }
-                        "quit" -> { runOnUiThread { quit() }; json("ok" to true) }
-                        else -> error("Unknown action")
-                    }
+                    val result = performAction(method, args)
                     runOnUiThread { web.evaluateJavascript("window.resolveNative&&window.resolveNative(${JSONObject.quote(id)},${result},null)", null) }
                 } catch (e: Throwable) {
                     android.util.Log.e("Yoink", "Action failed: $method", e)
                     runOnUiThread { web.evaluateJavascript("window.resolveNative&&window.resolveNative(${JSONObject.quote(id)},null,${JSONObject.quote(e.message ?: "Something went wrong. Please try again.")})", null) }
                 }
             }
+        }
+    }
+    internal fun performAction(method: String, args: JSONObject): Any = when (method) {
+        "state" -> state()
+        "phoneRemote" -> { runOnUiThread { showPhoneRemote() }; json("ok" to true) }
+        "control" -> onMain {
+            when (args.getString("action")) {
+                "toggle" -> togglePlay()
+                "play" -> player?.play()
+                "pause" -> player?.pause()
+                "skip" -> jump(args.optLong("seconds").coerceIn(-60, 60) * 1000)
+                "seek" -> player?.let { p -> if (p.isSeekable) p.setTime((p.length * args.getDouble("fraction").coerceIn(0.0, 1.0)).toLong()) }
+                "stop" -> stopPlayback()
+                else -> error("Unknown playback control")
+            }
+            json("ok" to true)
+        }
+        "playback" -> onMain { json("open" to playerOpen, "mini" to mini, "playing" to (player?.isPlaying == true), "time" to player?.time, "length" to player?.length, "seekable" to player?.isSeekable, "audioTracks" to JSONArray(player?.audioTracks?.map { json("id" to it.id, "name" to it.name) } ?: emptyList<JSONObject>()), "subtitles" to JSONArray(player?.spuTracks?.map { json("id" to it.id, "name" to it.name) } ?: emptyList<JSONObject>())) .put("name", mediaInfo.optString("name")) }
+        "browse" -> app.catalog.browse(args)
+        "search" -> app.catalog.search(args)
+        "detail" -> app.catalog.detail(args)
+        "sources" -> app.catalog.sources(args)
+        "favorite" -> { val meta = args.getJSONObject("meta"); require(meta.optString("id").matches(Regex("tt[0-9]+"))); app.store.update("favorites", meta.getString("id"), if (args.optBoolean("saved")) meta else null); state() }
+        "episodeFavorite" -> { val meta = args.getJSONObject("meta"); val episode = args.getJSONObject("episode"); require(meta.optString("id").matches(Regex("tt[0-9]+"))); val key = "${meta.getString("id")}:${episode.optInt("season")}:${episode.optInt("episode")}"; app.store.update("episodeSaves", key, if (args.optBoolean("saved")) json("meta" to meta, "episode" to episode) else null); state() }
+        "seen" -> { val key = args.getString("key").take(200); app.store.update("seen", key, if (args.optBoolean("seen")) json("seen" to true) else null); state() }
+        "saveSettings" -> { app.store.put("settings", args); state() }
+        "carousels" -> { app.store.put("carousels", args.getJSONArray("items")); state() }
+        "add" -> app.transfers.add(args)
+        "pause" -> { app.transfers.pause(args.getString("id")); state() }
+        "resume" -> { app.transfers.resume(args.getString("id")); state() }
+        "remove" -> { if (mediaInfo.optString("jobId") == args.getString("id")) runOnUiThread { stopPlayback() }; app.transfers.remove(args.getString("id")); state() }
+        "file" -> app.transfers.chooseFile(args)
+        "linkInfo" -> app.transfers.linkInfo(args.getString("url"))
+        "playlist" -> importPlaylist(args)
+        "removePlaylist" -> { app.store.put("playlists", JSONArray(app.store.arrayAt("playlists").objects().filter { it.optString("id") != args.optString("id") })); state() }
+        "playJob" -> { val token = generation.incrementAndGet(); val result = app.transfers.stream(args.getString("id")); val info = args.optJSONObject("info") ?: result.getJSONObject("job"); info.put("jobId", args.getString("id")); info.put("url", result.getString("url")); runOnUiThread { if (generation.get() == token) startPlayback(result.getString("url"), info) }; json("ok" to true) }
+        "play" -> { generation.incrementAndGet(); val url = args.getString("url"); require(Uri.parse(url).scheme in listOf("https", "http", "rtsp", "rtmp")); runOnUiThread { startPlayback(url, args) }; json("ok" to true) }
+        "cancelPlay" -> { generation.incrementAndGet(); val job = app.transfers.get(args.optString("id")); if (job?.snapshot()?.optString("mode") == "stream") app.transfers.pause(job.id); json("ok" to true) }
+        "maximize" -> { runOnUiThread { setMini(false) }; json("ok" to true) }
+        "stop" -> { runOnUiThread { stopPlayback() }; json("ok" to true) }
+        "quit" -> { runOnUiThread { quit() }; json("ok" to true) }
+        else -> error("Unknown action")
+    }
+    private fun <T> onMain(work: () -> T): T {
+        if (Looper.myLooper() == Looper.getMainLooper()) return work()
+        val result = java.util.concurrent.CompletableFuture<T>()
+        runOnUiThread { runCatching(work).onSuccess { result.complete(it) }.onFailure { result.completeExceptionally(it) } }
+        return result.get(5, java.util.concurrent.TimeUnit.SECONDS)
+    }
+    @Synchronized internal fun remoteInfo(): JSONObject {
+        check(!remoteClosed) { "Open Yoink on the TV to use its remote." }
+        val address = PhoneRemote.localAddress(this) ?: error("Connect your TV and phone to the same Wi-Fi network, then try again.")
+        if (phoneRemote?.address != address || phoneRemote?.isAlive != true) {
+            phoneRemote?.stop()
+            phoneRemote = PhoneRemote(app, address) { method, args ->
+                check(!isFinishing && !isDestroyed) { "Open Yoink on the TV to use its remote." }
+                if (method in setOf("add", "play", "playJob", "control", "maximize")) check(tvVisible) { "Open Yoink on the TV to start or control playback." }
+                if (method == "state") runOnUiThread { pairingDialog?.dismiss(); pairingDialog = null }
+                performAction(method, args)
+            }.also { it.start(150_000, true) }
+        }
+        return phoneRemote!!.info()
+    }
+    private fun showPhoneRemote() {
+        app.io.execute {
+            try {
+                val info = remoteInfo()
+                val matrix = com.google.zxing.qrcode.QRCodeWriter().encode(info.getString("url"), com.google.zxing.BarcodeFormat.QR_CODE, 480, 480, mapOf(com.google.zxing.EncodeHintType.MARGIN to 4))
+                val pixels = IntArray(480 * 480) { i -> if (matrix[i % 480, i / 480]) Color.BLACK else Color.WHITE }
+                val bitmap = android.graphics.Bitmap.createBitmap(pixels, 480, 480, android.graphics.Bitmap.Config.ARGB_8888)
+                runOnUiThread {
+                    pairingDialog?.dismiss()
+                    val column = LinearLayout(this).also { it.orientation = LinearLayout.VERTICAL; it.gravity = Gravity.CENTER; it.setPadding(dp(24), dp(8), dp(24), dp(8)) }
+                    column.addView(ImageView(this).also { it.setImageBitmap(bitmap); it.contentDescription = "Scan to open the Yoink phone remote" }, LinearLayout.LayoutParams(dp(228), dp(228)))
+                    column.addView(label("Scan with your phone camera.\nKeep your phone and TV on the same Wi-Fi.\nSearch, browse and play on this TV.", 15f).also { it.gravity = Gravity.CENTER; it.setPadding(0, dp(14), 0, 0) })
+                    pairingDialog = AlertDialog.Builder(this).setTitle("Use your phone as a remote").setView(column).setNegativeButton("Close", null).show()
+                }
+            } catch (e: Exception) { runOnUiThread { Toast.makeText(this, e.message ?: "Phone remote is unavailable.", Toast.LENGTH_LONG).show() } }
         }
     }
     private fun importPlaylist(args: JSONObject): JSONObject {
@@ -323,13 +376,14 @@ class MainActivity : Activity() {
         return state()
     }
     private fun quit() {
-        if (playerOpen) AlertDialog.Builder(this).setTitle("Stop streaming and quit?").setMessage("Playback will stop. Your downloads can continue in the background.").setNegativeButton("Keep streaming", null).setPositiveButton("Quit anyway") { _, _ -> stopPlayback(); finish() }.show()
-        else AlertDialog.Builder(this).setTitle("Quit Yoink?").setMessage(if (app.transfers.active()) "Downloads will continue in the background." else "Your library and watch progress are saved on this TV.").setNegativeButton("Stay", null).setPositiveButton("Quit") { _, _ -> finish() }.show()
+        if (playerOpen) AlertDialog.Builder(this).setTitle("Stop streaming and quit?").setMessage("Playback will stop and its temporary buffer will be cleared.").setNegativeButton("Keep streaming", null).setPositiveButton("Quit anyway") { _, _ -> stopPlayback(); finish() }.show()
+        else AlertDialog.Builder(this).setTitle("Quit Yoink?").setMessage("Your library and watch progress are saved on this TV.").setNegativeButton("Stay", null).setPositiveButton("Quit") { _, _ -> finish() }.show()
     }
-    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); if (intent.getStringExtra("page") == "queue") emit("navigate", json("page" to "queue")); intent.data?.let { emit("link", json("url" to it.toString())) } }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); intent.data?.let { emit("link", json("url" to it.toString())) } }
     override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); if (!hasFocus && ::controls.isInitialized) { handler.removeCallbacks(hideControls); controls.visibility = View.GONE } }
-    override fun onStop() { saveProgress(); wasPlaying = player?.isPlaying == true; player?.pause(); super.onStop() }
+    override fun onStart() { super.onStart(); tvVisible = true }
+    override fun onStop() { tvVisible = false; saveProgress(); wasPlaying = player?.isPlaying == true; player?.pause(); super.onStop() }
     override fun onResume() { super.onResume(); if (wasPlaying && playerOpen) { player?.play(); wasPlaying = false } }
-    override fun onDestroy() { handler.removeCallbacksAndMessages(null); saveProgress(); player?.stop(); val id = mediaInfo.optString("jobId"); app.transfers.get(id)?.snapshot()?.takeIf { it.optString("mode") == "stream" }?.let { app.transfers.pause(id) }; player?.detachViews(); player?.release(); vlc?.release(); web.removeJavascriptInterface("Yoink"); web.destroy(); super.onDestroy() }
+    override fun onDestroy() { synchronized(this) { remoteClosed = true; phoneRemote?.stop() }; pairingDialog?.dismiss(); handler.removeCallbacksAndMessages(null); saveProgress(); player?.stop(); val id = mediaInfo.optString("jobId"); app.transfers.get(id)?.snapshot()?.takeIf { it.optString("mode") == "stream" }?.let { app.transfers.pause(id) }; player?.detachViews(); player?.release(); vlc?.release(); web.removeJavascriptInterface("Yoink"); web.destroy(); super.onDestroy() }
     private fun clock(ms: Long): String { val seconds = ms.coerceAtLeast(0) / 1000; return if (seconds >= 3600) "%d:%02d:%02d".format(seconds / 3600, seconds / 60 % 60, seconds % 60) else "%d:%02d".format(seconds / 60, seconds % 60) }
 }

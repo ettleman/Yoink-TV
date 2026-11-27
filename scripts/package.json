@@ -2,6 +2,12 @@
   "name": "yoink-tv-fixture-tools",
   "private": true,
   "type": "module",
-  "scripts": { "fixture": "node serve-fixture.mjs" },
-  "devDependencies": { "create-torrent": "6.1.3" }
+  "scripts": {
+    "fixture": "node serve-fixture.mjs",
+    "check-phone-remote": "node check-phone-remote.mjs"
+  },
+  "devDependencies": {
+    "create-torrent": "6.1.3",
+    "playwright": "1.65.1"
+  }
 }

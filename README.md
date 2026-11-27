@@ -1,70 +1,72 @@
 # Yoink for Fire TV
 
-A standalone TV edition. Search, source selection, torrent transfer, web-video downloads, playback and the library run on the television. No Mac, companion server, account or pairing is used.
+A standalone, streaming-only TV edition. Search, source selection, playback and the library run on the television. No Mac or account is required. An optional phone browser can control the TV over the same local network.
 
-Tested on the TCL_32V5D-UK running Fire OS 14 (Android API 34). The universal installer contains ARM 32-bit and ARM 64-bit engines, uses a 1080p default and supports Android 9 or later. A smaller ARMv7 installer is available for the tested TCL, which runs 32-bit apps.
+Tested on the TCL_32V5D-UK running Fire OS 14 (Android API 34, ARMv7 apps). Android 9 or later is supported. The universal installer includes ARM 32-bit and ARM 64-bit engines; the smaller ARMv7 installer suits the tested TCL.
 
 ![Yoink TV interface](docs/preview.png)
 
 ## Included
 
-- Glass Home, Explore, Library, Downloads and Settings screens, with remote focus navigation and matching house, compass and bookmark icons.
-- Movie and TV catalogue search, genre/year/sort controls, metadata and cast searches.
-- Full-page season and episode cards, future release countdowns, saved episodes, watched markers and continue watching.
-- Automatic source ranking, filtering for the selected episode/year, and a right-hand source panel with play/download alternatives.
-- On-device DHT/torrent engine, selected-file download, private storage, free-space checks, pause/resume/retry/delete, speed, bytes, peers and ETA.
-- Streaming uses a rolling 32 MiB disk buffer rather than reserving space for the whole film. The piece-aware loopback range server waits for missing data, supports seeking in both directions, and deletes the temporary buffer on stop. Explicit downloads still save the selected file and check its full storage requirement.
-- Torrent and direct `.torrent` links, web-video inspection and quality selection, native yt-dlp/FFmpeg downloads and M3U live TV playlists.
-- Native LibVLC video, audio and captions, fullscreen/mini playback, ten-second skips, remote playback keys, track selection, speed and subtitle timing.
-- On-device library and watch progress, local downloaded playback, next-episode autoplay and Home collections.
+- Glass Home, Explore and Library screens with remote focus navigation and matching house, compass and bookmark icons.
+- Movie and TV search, genre/year/sort filters, metadata, saved titles, episode saves, watched markers and continue watching.
+- Full-page season/episode cards, release countdowns, automatic source ranking, and a right-hand panel for alternative sources.
+- On-device DHT/torrent streaming with a rolling 32 MiB temporary disk buffer. The piece-aware loopback server supports forward/backward seeking; stopping playback clears the buffer. About 75 MiB of free space is required for the buffer and working room.
+- Magnet/direct `.torrent` links, direct video streaming, metadata-only yt-dlp link inspection and M3U live TV playlists. Pages requiring separate audio/video files to be merged cannot be saved or merged on this device; choose a directly playable source.
+- Native LibVLC picture, audio, captions, full-window/mini playback, ten-second skips, tracks, speed, subtitle timing and next-episode autoplay.
+- A minimal local phone remote: scan the QR code, search/browse on the phone, select Play on TV, and pause/resume/seek/stop. Video remains on the TV.
 
-TV state is independent of the desktop library. This build does not implement the desktop's phone companion server, AirPlay, macOS window controls, arbitrary desktop filesystem downloads, or its full Wikidata filter builder. They are not claimed as tested TV features. Source-provider availability and DRM/login-restricted websites depend on the upstream services.
+There are no media download controls, offline queue or full-file download engine. Upgrading to 0.2.0 removes legacy saved media and transient files to reclaim space, as requested by the owner. Saved title bookmarks, settings and watch progress remain intact.
+
+TV state is independent of desktop Yoink. AirPlay, macOS window controls, the desktop phone companion, and the full Wikidata filter builder are outside this TV edition. Source-provider availability and DRM/login-restricted pages depend on their services.
 
 ## Install
 
-Download the signed [Yoink-TV.apk](https://github.com/ettleman/Yoink-TV/releases/latest/download/Yoink-TV.apk). In Fire TV Settings, allow Downloader to install unknown apps, then open that link in Downloader and select Install. Updates use the same application ID and signing key.
+Open the signed [Yoink-TV.apk](https://github.com/ettleman/Yoink-TV/releases/latest/download/Yoink-TV.apk) in Downloader and select Install after allowing Downloader to install unknown apps. Updates use the same application ID and signing key.
 
-For the tested TCL and other ARMv7 devices, [Yoink-TV-armv7.apk](https://github.com/ettleman/Yoink-TV/releases/latest/download/Yoink-TV-armv7.apk) is approximately half the universal installer size. Use the universal installer when the device architecture is unknown. Both use the same signing key and preserve app data when updated.
+For the tested TCL or another ARMv7 device, use [Yoink-TV-armv7.apk](https://github.com/ettleman/Yoink-TV/releases/latest/download/Yoink-TV-armv7.apk), approximately 51 MiB. Use the universal installer when architecture is unknown. The stable universal URL remains `https://github.com/ettleman/Yoink-TV/releases/latest/download/Yoink-TV.apk`; it can be registered with a numeric Downloader code. Source archives, notices and SHA-256 files accompany the [release](https://github.com/ettleman/Yoink-TV/releases/latest).
 
-The stable download address is `https://github.com/ettleman/Yoink-TV/releases/latest/download/Yoink-TV.apk`. It points to the newest published TV installer and can be registered as a numeric Downloader code. Source archives, notices and the installer checksum are available on the [release page](https://github.com/ettleman/Yoink-TV/releases/latest).
+## Phone remote
 
-## Remote
+1. Open Yoink on the TV and select the phone icon at the top right, or Settings → Use your phone.
+2. Connect the phone to the same home network and scan the QR code using its camera.
+3. Browse/search in the phone browser and choose Play on TV. Playback controls appear while the TV is playing.
 
-Use the direction buttons to move and Select to open. Back from fullscreen keeps the video in the mini player. The small play button in the upper right returns to fullscreen. Back closes a drawer or dialog before navigating back. Back on Home opens the quit dialog.
+No phone app, account, cloud service or Mac is used. The browser remembers its pairing; bookmark the remote page to reopen it while Yoink is running. If the TV's local IP changes, scan the code again. Guest Wi-Fi/client isolation can prevent devices reaching each other.
 
-Play/Pause works in either player size. With the fullscreen controls hidden, Left/Right skip ten seconds and Select toggles playback. Menu opens audio/captions/speed settings. In browsing, Menu opens Settings.
+The controller binds to the TV's private IPv4 address on port 8787 while its Yoink activity exists. It requires the secret carried by the QR fragment for every API call, validates Host and Origin, rejects cross-origin control, and exposes an explicit action allowlist. The QR fragment is removed after pairing and retained in browser storage. This server serves the controller's bundled assets and JSON commands only; it never serves films, arbitrary private files or download endpoints. Stopping the activity closes the server. HTTP is local-network transport; use a trusted home network.
+
+## TV remote
+
+Direction buttons move; Select opens or plays. Back from full-window playback leaves video in the mini player. The play icon at the top right returns to full-window playback. Back closes a panel/dialog before navigating back; Back on Home offers Quit.
+
+Play/Pause works in either player size. With player controls hidden, Left/Right skip ten seconds and Select toggles playback. Menu opens audio/captions/speed settings during playback, and Settings while browsing.
 
 ## Build
 
-Install JDK 17 or 21, Android command-line tools, Android platform 36 and build tools. Set `ANDROID_HOME` to the SDK directory. Runtime target remains API 34 even though the VLC dependency requires compilation with SDK 36.
+Install JDK 17 or 21, Android command-line tools and platform 36/build tools. Set `ANDROID_HOME`. Runtime target is API 34; VLC requires compile SDK 36.
 
 ```sh
 ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
 ./scripts/build-release.sh
 ```
 
-Set `YOINK_TV_ABIS=armeabi-v7a` for the smaller TCL installer, or leave it unset for both ARM ABIs. `YOINK_TV_BUILD_DIR` and `YOINK_TV_OUTPUT_DIR` can select separate build and output locations.
-
-Release signing material belongs outside this project. The release script creates or reuses a private local signing key and password with restricted permissions. Neither is packaged or uploaded. Back them up securely to preserve update compatibility.
+Set `YOINK_TV_ABIS=armeabi-v7a` for the smaller TCL installer; leave it unset for both ABIs. `YOINK_TV_BUILD_DIR` and `YOINK_TV_OUTPUT_DIR` select separate build/output directories. Keep signing material outside the project and back it up securely for update compatibility. Neither private key nor password is packaged or uploaded.
 
 ## Verification
 
-`PlaybackSafetyTest` checks byte-range seeking and source matching, including remakes, episode ranges, unhealthy releases and the FHD preference.
+`PlaybackSafetyTest` checks source matching and HTTP ranges. `StreamWindowTest` checks piece-window bounds. `BoundedStreamingTest` exercises an 8 GiB generated torrent with less free device space: exact ranges near the beginning/middle/end, backward reads, bounded storage, native picture/audio, pause/seek and cleanup.
 
-`StandalonePlaybackTest` runs inside an Android emulator or test TV. Supply an HTTP `.torrent` fixture URL and optional SHA-256 as instrumentation arguments. It verifies partial-download streaming, range requests, decoded audio reaching the player output, pause, seeking, mini/fullscreen and file integrity. The fixture must be a generated test video or media you have permission to redistribute.
+`PhoneRemoteTest` checks authorization, foreign-origin/unsupported-action rejection, disabled downloads, private-file isolation, HTTP-driven native play/pause/seek/stop, QR decoding from the real TV screen, and legacy-file removal without losing library data.
 
-`StreamWindowTest` checks buffer limits across piece sizes. `BoundedStreamingTest` exercises an 8 GiB virtual torrent on a device with less free space: exact range bytes at the beginning, middle, end and backwards, bounded storage, native picture/audio, pause/seek and cleanup. `PlaybackProbeTest` isolates direct native playback. To generate the large fixture without an 8 GiB source file, run `YOINK_TV_FIXTURE_HOST=<LAN-IP> node scripts/serve-large-fixture.mjs <generated-clip.mp4>` and supply its `/fixture.torrent` and `/video.mp4` URLs as `fixtureUrl` and `sourceUrl` instrumentation arguments. `YOINK_TV_TEST_BUILD_TYPE=release` builds instrumentation for a signed release.
+Supply generated test media using `YOINK_TV_FIXTURE_HOST=<LAN-IP> node scripts/serve-large-fixture.mjs <clip.mp4>`, then pass its `/fixture.torrent` and `/video.mp4` as `fixtureUrl` and `sourceUrl`. For phone/native playback tests use `/clip.mp4` as `sourceUrl`. Set `YOINK_TV_TEST_BUILD_TYPE=release` to instrument a signed release. Private LAN web-seed access is enabled in instrumentation only; production retains libtorrent's SSRF protection.
 
-For a private LAN fixture, this test process alone disables libtorrent's SSRF restriction on private web-seed addresses. Production builds retain that restriction. This setting is not exposed to the app interface.
+For phone layout and interaction checks, run `npm install` in `scripts`, `npx playwright install webkit`, and `npm run check-phone-remote`. It uses generated catalogue fixtures and checks 320/390/430-pixel portrait layouts and 852-pixel landscape, search, TV play/transport, future episodes, source panels, pairing persistence and horizontal containment. Test artifacts default to `/tmp/yoink-phone-remote-tests`.
 
-The initial fixture is 24 seconds of generated colour bars and a stereo 440 Hz tone, encoded as H.264/AAC. Production builds have no test server or Mac dependency.
+See [VALIDATION.md](VALIDATION.md) for results and limits.
 
 ## Distribution and source
 
-This TV edition uses GPL-licensed youtubedl-android/FFmpeg components and is distributed under GPL 3.0. The scope is this independent `FireTV` project. The existing macOS project is separate.
+This independent TV project uses the GPL-licensed youtubedl-android library and is distributed under GPL 3.0. FFmpeg and the media-downloading module have been removed. Keep application source, build instructions and dependency notices alongside the APK. Exact dependencies and upstream source locations are in [THIRD-PARTY.md](THIRD-PARTY.md); licence texts ship in `app/src/main/assets/licenses`.
 
-Distribute the TV project source, dependency notices and build instructions alongside its APK. Third-party component source locations and versions are recorded in `THIRD-PARTY.md`. Bundled licence texts are under `app/src/main/assets/licenses`.
-
-Fire OS launcher artwork uses a 512-pixel square icon with large central branding and a background matched to its side gutters. Android TV receives a separate 1280 × 720 banner. Fire OS may retain old artwork until a device restart.
-
-Known launcher limitation on the tested TCL: the updated icon is present in the signed APK, but the Fire OS Home/Apps rows continued displaying older cached artwork after update, reinstall with data preserved, and restart. The visible launcher refresh is not verified.
+Known Fire OS launcher limitation: the APK includes corrected artwork, but the tested TCL Home/Apps rows have retained older cached thumbnails through updates and restarts. A visible refresh is not claimed as verified.
