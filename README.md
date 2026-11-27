@@ -64,3 +64,5 @@ The initial fixture is 24 seconds of generated colour bars and a stereo 440 Hz t
 This TV edition uses GPL-licensed youtubedl-android/FFmpeg components and is distributed under GPL 3.0. The scope is this independent `FireTV` project. The existing macOS project is separate.
 
 Distribute the TV project source, dependency notices and build instructions alongside its APK. Third-party component source locations and versions are recorded in `THIRD-PARTY.md`. Bundled licence texts are under `app/src/main/assets/licenses`.
+
+Fire OS launcher artwork uses a 512-pixel square icon with large central branding and a background matched to its side gutters. Android TV receives a separate 1280 × 720 banner. Fire OS may retain old artwork until a device restart.

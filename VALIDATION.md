@@ -32,3 +32,5 @@ Physical TCL streaming checks passed:
 Not exhaustively verified: every TCL remote/keyboard variation, subjective speaker output, all media codecs, prolonged film-length sessions and TV sleep/power management. App state is independent from the desktop edition. See README for the feature scope of this first TV build.
 
 Local network fixture settings exist only inside the instrumentation test. The release app retains libtorrent's private-address web-seed protection. Its runtime has no connection to the test computer or desktop Yoink.
+
+Fire OS launcher artwork uses a 512-pixel square icon with large central branding and a background matched to its side gutters. Android TV receives a separate 1280 × 720 banner. Fire OS may retain old artwork until a device restart.
