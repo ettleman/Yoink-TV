@@ -66,3 +66,5 @@ This TV edition uses GPL-licensed youtubedl-android/FFmpeg components and is dis
 Distribute the TV project source, dependency notices and build instructions alongside its APK. Third-party component source locations and versions are recorded in `THIRD-PARTY.md`. Bundled licence texts are under `app/src/main/assets/licenses`.
 
 Fire OS launcher artwork uses a 512-pixel square icon with large central branding and a background matched to its side gutters. Android TV receives a separate 1280 × 720 banner. Fire OS may retain old artwork until a device restart.
+
+Known launcher limitation on the tested TCL: the updated icon is present in the signed APK, but the Fire OS Home/Apps rows continued displaying older cached artwork after update, reinstall with data preserved, and restart. The visible launcher refresh is not verified.

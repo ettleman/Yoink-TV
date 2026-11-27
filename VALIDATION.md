@@ -34,3 +34,5 @@ Not exhaustively verified: every TCL remote/keyboard variation, subjective speak
 Local network fixture settings exist only inside the instrumentation test. The release app retains libtorrent's private-address web-seed protection. Its runtime has no connection to the test computer or desktop Yoink.
 
 Fire OS launcher artwork uses a 512-pixel square icon with large central branding and a background matched to its side gutters. Android TV receives a separate 1280 × 720 banner. Fire OS may retain old artwork until a device restart.
+
+Known launcher limitation on the tested TCL: the updated icon is present in the signed APK, but the Fire OS Home/Apps rows continued displaying older cached artwork after update, reinstall with data preserved, and restart. The visible launcher refresh is not verified.
