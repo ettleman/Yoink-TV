@@ -33,7 +33,10 @@ function bencode(value) {
 const tailHash=createHash('sha1').update(pattern).digest();
 const hashes=Array.from({length:total/pieceLength},(_,index)=>index*pieceLength>=video.length+freeBox.length?tailHash:createHash('sha1').update(dataAt(index*pieceLength,pieceLength)).digest());
 const torrent=bencode({'url-list':[`http://${host}:${port}/video.mp4`],info:{length:total,name:'Yoink-streaming-test.mp4','piece length':pieceLength,pieces:Buffer.concat(hashes)}});
+const clipPieces=[];for(let i=0;i<video.length;i+=pieceLength)clipPieces.push(createHash('sha1').update(video.subarray(i,Math.min(i+pieceLength,video.length))).digest());
+const clipTorrent=bencode({'url-list':[`http://${host}:${port}/clip.mp4`],info:{length:video.length,name:'Phone-download-test.mp4','piece length':pieceLength,pieces:Buffer.concat(clipPieces)}});
 http.createServer((request,response)=>{
+  if(request.url==='/clip.torrent'){response.writeHead(200,{'Content-Type':'application/x-bittorrent'});response.end(clipTorrent);return;}
   if(request.url==='/fixture.torrent'){response.writeHead(200,{'Content-Type':'application/x-bittorrent'});response.end(torrent);return;}
   if(!['/video.mp4','/clip.mp4'].includes(request.url)){response.writeHead(404).end();return;}
   const size=request.url==='/clip.mp4'?video.length:total;

@@ -1,11 +1,11 @@
-# TV build verification — 0.4.0
+# TV build verification — 0.4.1
 
 Tested 27 November 2026 on the physical TCL_32V5D-UK (AFTTIFB900, Fire OS 14 / API 34, ARMv7 apps).
 
 Passed:
 
-- Nine native device tests: PhoneMediaTest (3), BoundedStreamingTest (1), PlayerUxTest (3), PhoneRemoteTest (2). Six unit tests and Android lint pass; both signed installers compile.
-- Phone download of a generated 8 GiB torrent while TV playback of a separate bounded stream remains active. Exact binary ranges at the beginning, 70 MiB, the end, backwards, and across the 32 MiB window boundary. Disk use stays within the 32 MiB phone window plus the metadata/header allowance. HEAD/206, MIME, original filename, attachment headers, invalid capabilities and cleanup pass. End-of-file probes do not falsely report 100% downloaded.
+- Nine native device tests on 0.4.0, with all three PhoneMediaTest cases repeated on 0.4.1: PhoneMediaTest (3), BoundedStreamingTest (1), PlayerUxTest (3), PhoneRemoteTest (2). Six unit tests and Android lint pass; both signed installers compile.
+- Phone download of a generated 8 GiB torrent while TV playback of a separate bounded stream remains active. Exact binary ranges at the beginning, 70 MiB, the end, backwards, and across the 32 MiB window boundary. Disk use stays within the 32 MiB phone window plus the metadata/header allowance. HEAD/206, MIME, original filename, attachment headers, invalid capabilities and cleanup pass. End-of-file probes do not falsely report 100% downloaded. A complete small H.264/AAC download is byte-identical to the original; starting the next download automatically clears the completed queue entry.
 - Selected phone video is pulled in 512 KiB chunks through RAM, with actual native video and audio output, seek, pause, stop, decoded resolution badge and rotation. On the final generated LAN fixture, playback reached the test threshold in 2.16 seconds; the pause request completed in 18 ms. These are fixture measurements, not promises for arbitrary sources or networks.
 - Embedded AirPlay native libraries load on ARMv7; actual AirPlay server-info requests return a property list. The receiver is discoverable as **Yoink TV** from macOS Bonjour over the home network. The separate H.264 hardware mirror decoder and GL display render generated colour bars on the TCL. AirPlay playback/rate/stop callbacks reach VLC. Photos rotate through 0/90/180/270 degrees and stop correctly.
 - A pause race during initial saved-position seeking was found and fixed. Playback intent is retained across late Playing events, and native playback is checked to remain paused.
@@ -19,6 +19,6 @@ The source-provider race returns healthy matches promptly while slow providers c
 
 Tests use generated H.264/AAC colour bars/tone. The 8 GiB suffix is virtual, not stored in full on either device. Instrumentation alone allows its private LAN torrent web-seed; production retains libtorrent's SSRF protection. No Mac is needed at runtime.
 
-Not exhaustively tested: a physical iPhone/Lens browser or Apple's complete Photos pairing/sending flow, every codec, film-length transfers, every TCL remote variation and TV sleep/power management. A user test from Photos is still needed even though receiver discovery, native protocol responses, decoder output and controls pass. Browser-selected video casting needs that page to remain active. Original downloaded files retain their audio; unsupported iOS codecs/containers may need a player such as VLC. Browser background/lock behavior and download resumption also depend on its download manager.
+Not exhaustively tested: a physical iPhone/Lens browser or Apple's complete Photos pairing/sending flow, every codec, film-length transfers, every TCL remote variation and TV sleep/power management. The first user attempt occurred after instrumentation returned the TV to its launcher, stopping the receiver. Yoink was reopened and AirPlay enabled again; Bonjour confirmed the broadcast. A retry from Photos is still needed even though receiver discovery, native protocol responses, decoder output and controls pass. Browser-selected video casting needs that page to remain active. Original downloaded files retain their audio; unsupported iOS codecs/containers may need a player such as VLC. Browser background/lock behavior and download resumption also depend on its download manager.
 
 Known Fire OS launcher limitation: new artwork is packaged, but the TCL Home/Apps rows have retained an older cached image. Visible thumbnail refresh remains unverified.

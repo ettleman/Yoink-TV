@@ -20,6 +20,7 @@ class PhoneDownloads(private val app: YoinkApp) : AutoCloseable {
     @Volatile internal var testAllowLocalSeeds = false
     init { reaper.scheduleWithFixedDelay({ downloads.values.filter { it.active == 0 && System.currentTimeMillis() - it.job.touched > 30 * 60_000 }.forEach { cancel(it.job.id) } }, 1, 1, TimeUnit.MINUTES) }
     @Synchronized fun create(args: JSONObject): JSONObject {
+        downloads.values.filter { d -> d.active == 0 && (d.job.snapshot().optString("state") == "failed" || d.job.snapshot().optLong("size") > 0 && d.highWater >= d.job.snapshot().optLong("size")) }.forEach { cancel(it.job.id) }
         check(downloads.isEmpty()) { "Finish or cancel the current phone download first." }
         val id = UUID.randomUUID().toString()
         val job = Transfers.Job(json("id" to id, "state" to "finding", "name" to args.optJSONObject("meta")?.optString("name").orEmpty().ifBlank { "Video" }, "season" to args.optInt("season"), "episode" to args.optInt("episode"), "created" to System.currentTimeMillis(), "progress" to 0, "fileIndex" to -1))

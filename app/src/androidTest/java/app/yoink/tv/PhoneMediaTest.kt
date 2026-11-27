@@ -58,6 +58,19 @@ class PhoneMediaTest {
             http.newCall(Request.Builder().url(url.replace(Regex("/download/([^/]+)/[^/]+/"), "/download/$1/wrong/")).build()).execute().use { assertEquals(404, it.code) }
             assertTrue("Phone download must not replace the TV stream", (activity.performAction("playback", JSONObject()) as JSONObject).getBoolean("playing"))
             manager.cancel(job.getString("id")); until { disk(File(app.cacheDir, "PhoneDownloads")) == 0L }
+            activity.performAction("control", json("action" to "stop"))
+            val smallArgs = json("uri" to fixture!!.replace("/fixture.torrent", "/clip.torrent"), "meta" to json("name" to "Completed phone fixture"))
+            val small = manager.create(smallArgs)
+            until { manager.list().getJSONObject(0).optBoolean("downloadReady") }
+            val smallReady = manager.list().getJSONObject(0)
+            val actual = http.newCall(Request.Builder().url("http://127.0.0.1:${server.listeningPort}${smallReady.getString("url")}").build()).execute().use { assertEquals(200, it.code); it.body!!.bytes() }
+            val expected = http.newCall(Request.Builder().url(source!!.replace("/video.mp4", "/clip.mp4")).build()).execute().use { it.body!!.bytes() }
+            assertArrayEquals("The complete phone file, including audio, must remain unchanged", expected, actual)
+            until { !manager.list().getJSONObject(0).getBoolean("receiving") }
+            assertEquals(1.0, manager.list().getJSONObject(0).getDouble("progress"), .00001)
+            val next = manager.create(smallArgs)
+            assertNotEquals("A completed transfer must never block the next download", small.getString("id"), next.getString("id"))
+            manager.cancel(next.getString("id"))
         } finally { manager.close(); server.stop(); activity.performAction("control", json("action" to "stop")); app.transfers.remove(tvJob.getString("id")); app.store.update("progress", "phone-concurrent-fixture", null); instrumentation.runOnMainSync { activity.finish() } }
     }
     @Test fun nativeAirPlayLoadsAndAdvertisesARealReceiverAndPhotoRotationWorks() {
