@@ -24,7 +24,7 @@ const server=http.createServer(async(req,res)=>{try{
   if(method==='cancelDownload'){phoneJobs=[];result={ok:true};}
   if(method==='rotateCast'){rotations++;result={ok:true};}
   if(method==='castStop'){playback={...playback,open:false,cast:false,mirroring:false};result={ok:true};}
-  if(method==='castInfo')result={name:'Yoink TV',airplay:true};
+  if(method==='castInfo')result={name:'Yoink TV',airplay:true,code:'2468'};
   if(method==='browse'||method==='search')result={items:args.type==='series'?[series]:[movie,...Array.from({length:12},(_,i)=>({...movie,id:`tt${1000+i}`,name:['Interstellar','Arrival','Dune','The Grand Budapest Hotel'][i%4]}))]};
   if(method==='detail')result=args.type==='series'?series:movie;
   if(method==='sources')result={providers:[{name:'Test provider',count:1}],items:[{name:'The Matrix 1999 1080p WEB-DL',seeds:100,provider:'Test provider',uri:'magnet:?xt=urn:btih:0123456789012345678901234567890123456789'}]};
@@ -51,7 +51,7 @@ try{
   async function fit(label){const size=await page.evaluate(()=>({width:innerWidth,document:document.documentElement.scrollWidth,body:document.body.scrollWidth,main:document.querySelector('main').getBoundingClientRect().width}));assert(size.document<=size.width&&size.body<=size.width&&size.main<=size.width,`${width} ${label} overflow ${JSON.stringify(size)}`);}
   await fit('home');
   assert.equal(await page.locator('button').filter({hasText:/Download to this device/i}).count(),0);
-  await page.getByTitle('Cast from this device').click();await page.getByRole('button',{name:'Connect with AirPlay'}).click();await page.getByRole('heading',{name:'AirPlay is ready'}).waitFor();await fit('AirPlay');await page.getByRole('button',{name:'Done',exact:true}).click();
+  await page.getByTitle('Cast from this device').click();await page.getByRole('button',{name:'Connect with AirPlay'}).click();await page.getByRole('heading',{name:'AirPlay is ready'}).waitFor();await fit('AirPlay');assert.equal(await page.locator('.airplay-code').textContent(),'2468');await page.getByRole('button',{name:'Done',exact:true}).click();
   await page.locator('[data-tab=library]').click();await page.getByRole('heading',{name:'Library',exact:true}).waitFor();await fit('library');
   const chips=page.locator('.chips').last();await chips.evaluate(el=>el.scrollLeft=el.scrollWidth);await fit('scrolling filters');
   await page.locator('[data-tab=explore]').click();await page.getByRole('heading',{name:'Explore',exact:true}).waitFor();

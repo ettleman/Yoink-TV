@@ -31,6 +31,7 @@ class AirPlayReceiver(
     private var pinDialog: AlertDialog? = null
     @Volatile private var handle = 0L
     @Volatile var port = 0; private set
+    @Volatile var pairingCode = ""; private set
     @Volatile var enabled = false; private set
     @Volatile var mirroring = false; private set
     @Volatile private var closed = false
@@ -62,7 +63,7 @@ class AirPlayReceiver(
     }
     @Synchronized fun enable() {
         check(!closed)
-        if (enabled) return
+        if (enabled) { if (!mirroring) onDisplayPin(pairingCode); return }
         val app = activity.application as YoinkApp
         val stored = app.store.objectAt("airplay")
         val mac = stored.optString("device").takeIf { it.length == 12 } ?: ByteArray(6).also { java.security.SecureRandom().nextBytes(it); it[0] = (it[0].toInt() and 0xFE or 2).toByte() }.joinToString("") { "%02x".format(it) }.also { app.store.put("airplay", json("device" to it)) }
@@ -74,6 +75,9 @@ class AirPlayReceiver(
         handle = h
         try {
             // H.264 is available on the TCL; avoid advertising unsupported HEVC profiles.
+            val pin = java.security.SecureRandom().nextInt(10_000)
+            pairingCode = "%04d".format(java.util.Locale.ROOT, pin)
+            NativeBridge.nativeSetPlist(h, "pin", 10_000 + pin)
             renderer.selectDecoders(1920, 1080, 30, false)
             renderer.setResolution(1920, 1080)
             NativeBridge.nativeSetH265Enabled(h, false)
@@ -90,6 +94,7 @@ class AirPlayReceiver(
                 MdnsService(NativeBridge.nativeGetServerName(h) ?: "Yoink TV", "_airplay._tcp", port, NativeBridge.nativeGetAirplayTxtRecords(h).orEmpty())
             ))
             enabled = true
+            onDisplayPin(pairingCode)
         } catch (e: Throwable) { handle = 0; NativeBridge.nativeStop(h); NativeBridge.nativeDestroy(h); discovery.release(); throw e }
     }
     private fun ui(block: () -> Unit) { activity.runOnUiThread { if (!closed) block() } }
@@ -133,9 +138,9 @@ class AirPlayReceiver(
     override fun onClientVolume(db: Float) { synchronized(this) { if (handle != 0L && !closed) NativeBridge.nativeServerAudioSetClientGain(handle, if (db <= -144) 0f else 10.0.pow(db / 20.0).toFloat()) } }
     override fun onClientVolumeQuery() = 0f
     override fun onConnectionInit() { connections.incrementAndGet() }
-    override fun onConnectionDestroy() { if (connections.updateAndGet { (it - 1).coerceAtLeast(0) } == 0) { onAudioTeardown(); ui { if (!localPhoto) hideMirror(); pinDialog?.dismiss(); control("stop", 0f) } } }
+    override fun onConnectionDestroy() { if (connections.updateAndGet { (it - 1).coerceAtLeast(0) } == 0) { onAudioTeardown(); ui { if (!localPhoto) hideMirror(); control("stop", 0f) } } }
     override fun onConnectionReset(reason: Int) = Unit
-    override fun onDisplayPin(pin: String) = ui { pinDialog?.dismiss(); pinDialog = AlertDialog.Builder(activity).setTitle("Connect to Yoink TV").setMessage("Enter $pin on your device to start AirPlay.").setNegativeButton("Cancel") { _, _ -> activity.stopCasting() }.show() }
+    override fun onDisplayPin(pin: String) = ui { pinDialog?.dismiss(); pinDialog = AlertDialog.Builder(activity).setTitle("AirPlay code: $pin").setMessage("Enter $pin as the AirPlay password on your device. This code stays visible until casting starts.").setOnCancelListener { activity.stopCasting() }.setNegativeButton("Cancel AirPlay") { _, _ -> activity.stopCasting() }.show() }
     override fun onMetadata(data: ByteArray) = Unit
     override fun onCoverArt(data: ByteArray) = Unit
     override fun onProgress(start: Long, curr: Long, end: Long) = Unit

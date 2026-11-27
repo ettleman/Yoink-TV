@@ -78,12 +78,17 @@ class PhoneMediaTest {
         try {
             val result = activity.performAction("castInfo", JSONObject()) as JSONObject
             assertTrue(result.getBoolean("airplay"))
+            assertTrue("The paired phone must receive its actual AirPlay code", result.getString("code").matches(Regex("[0-9]{4}")))
             val field = MainActivity::class.java.getDeclaredField("airplay").also { it.isAccessible = true }
             val receiver = field.get(activity) as AirPlayReceiver
             assertTrue(receiver.enabled); assertTrue(receiver.port > 0)
-            http.newBuilder().callTimeout(5, TimeUnit.SECONDS).build().newCall(Request.Builder().url("http://127.0.0.1:${receiver.port}/server-info").header("User-Agent", "AirPlay/550.10").header("X-Apple-Session-ID", java.util.UUID.randomUUID().toString()).build()).execute().use {
+            http.newBuilder().callTimeout(5, TimeUnit.SECONDS).build().newCall(Request.Builder().url("http://127.0.0.1:${receiver.port}/server-info").header("User-Agent", "AirPlay/550.10").header("Connection", "close").header("X-Apple-Session-ID", java.util.UUID.randomUUID().toString()).build()).execute().use {
                 assertEquals(200, it.code); val body = it.body!!.bytes(); assertTrue("Actual AirPlay protocol server must answer with a property list", body.size > 100 && (body.copyOfRange(0, minOf(8, body.size)).toString(Charsets.US_ASCII).startsWith("bplist") || body.toString(Charsets.UTF_8).contains("features")))
             }
+            receiver.onConnectionInit(); receiver.onConnectionDestroy()
+            var pinVisible = false
+            instrumentation.runOnMainSync { pinVisible = (AirPlayReceiver::class.java.getDeclaredField("pinDialog").also { it.isAccessible = true }.get(receiver) as android.app.AlertDialog).isShowing }
+            assertTrue("Disconnecting the discovery connection must not hide the pairing code", pinVisible)
             val source = InstrumentationRegistry.getArguments().getString("sourceUrl")?.replace("/video.mp4", "/clip.mp4")
             if (source != null) {
                 receiver.onVideoPlay(source, 1f)

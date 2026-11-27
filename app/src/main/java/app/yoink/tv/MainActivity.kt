@@ -455,7 +455,7 @@ class MainActivity : Activity() {
     internal fun performAction(method: String, args: JSONObject): Any = when (method) {
         "castPhoto" -> onMain { check(tvVisible); receiver().showPhoto(args.get("bytes") as ByteArray); json("ok" to true) }
         "stopCast" -> onMain { stopCasting(); json("ok" to true) }
-        "castInfo" -> { check(tvVisible) { "Open Yoink on the TV to cast." }; receiver().enable(); json("name" to "Yoink TV", "airplay" to true) }
+        "castInfo" -> { check(tvVisible) { "Open Yoink on the TV to cast." }; val cast = receiver(); cast.enable(); json("name" to "Yoink TV", "airplay" to true, "code" to cast.pairingCode) }
         "rotateCast" -> onMain { rotateCast(); json("ok" to true) }
         "state" -> state()
         "phoneRemote" -> { runOnUiThread { showPhoneRemote() }; json("ok" to true) }
