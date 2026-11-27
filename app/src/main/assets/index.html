@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src https: data:; style-src 'self'; script-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'">
+  <title>Yoink</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header>
+    <nav aria-label="Main navigation" id="navigation">
+      <button data-tab="home" class="nav active"></button>
+      <button data-tab="explore" class="nav"></button>
+      <button data-tab="library" class="nav"></button>
+    </nav>
+    <div class="utilities">
+      <button id="nowPlaying" class="icon-button" title="Return to player" hidden></button>
+      <button id="queueButton" class="icon-button" title="Downloads"></button>
+      <button id="settingsButton" class="icon-button" title="Settings"></button>
+    </div>
+  </header>
+  <main id="main" tabindex="-1"></main>
+  <aside id="drawer" class="drawer" hidden aria-label="Sources"></aside>
+  <div id="shade" hidden></div>
+  <section id="modal" class="modal" hidden role="dialog" aria-modal="true"></section>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

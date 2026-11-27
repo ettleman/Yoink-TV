@@ -1,0 +1,7 @@
+{
+  "name": "yoink-tv-fixture-tools",
+  "private": true,
+  "type": "module",
+  "scripts": { "fixture": "node serve-fixture.mjs" },
+  "devDependencies": { "create-torrent": "6.1.3" }
+}

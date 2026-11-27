@@ -1,0 +1,164 @@
+package app.yoink.tv
+
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.json.JSONArray
+import org.json.JSONObject
+import org.jsoup.Jsoup
+import java.net.URLEncoder
+import java.time.Instant
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+
+class Catalog(private val store: Store) {
+    val http = OkHttpClient.Builder().connectTimeout(12, TimeUnit.SECONDS).readTimeout(22, TimeUnit.SECONDS).callTimeout(30, TimeUnit.SECONDS).build()
+    private val workers = Executors.newFixedThreadPool(5)
+    private val cache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, JSONObject>>()
+    fun text(url: String): String {
+        require(url.startsWith("https://") || url.startsWith("http://")) { "Enter an HTTP or HTTPS address." }
+        return http.newCall(Request.Builder().url(url).header("User-Agent", "YoinkTV/0.1").build()).execute().use {
+            check(it.isSuccessful) { "Source returned HTTP ${it.code}. Try another source." }
+            val body = it.body ?: error("Empty response")
+            require(body.contentLength() <= 12_000_000) { "Response is too large." }
+            body.byteStream().use { stream ->
+                val output = java.io.ByteArrayOutputStream()
+                val buffer = ByteArray(16_384)
+                while (output.size() <= 12_000_000) {
+                    val count = stream.read(buffer)
+                    if (count < 0) break
+                    output.write(buffer, 0, count)
+                }
+                val bytes = output.toByteArray()
+                require(bytes.size <= 12_000_000) { "Response is too large." }
+                String(bytes)
+            }
+        }
+    }
+    private fun data(path: String): JSONObject {
+        cache[path]?.let { if (System.currentTimeMillis() - it.first < 15 * 60_000) return JSONObject(it.second.toString()) }
+        val result = JSONObject(text("https://v3-cinemeta.strem.io/$path.json"))
+        cache[path] = System.currentTimeMillis() to result
+        return result
+    }
+    fun browse(args: JSONObject): JSONObject {
+        val type = if (args.optString("type") == "series") "series" else "movie"
+        val query = args.optString("query").trim().take(200)
+        val genre = args.optString("genre")
+        val year = args.optInt("year")
+        val order = args.optString("order")
+        val id = if (year > 1900) "year" else if (order == "rating") "imdbRating" else "top"
+        val extras = mutableListOf<String>()
+        if (query.isNotEmpty()) extras += "search=${enc(query)}"
+        if (year > 1900) extras += "genre=$year" else if (genre.isNotEmpty()) extras += "genre=${enc(genre)}"
+        val skip = args.optInt("skip").coerceIn(0, 1000)
+        if (skip > 0) extras += "skip=$skip"
+        var items = data("catalog/$type/$id" + if (extras.isEmpty()) "" else "/${extras.joinToString("&")}").optJSONArray("metas")?.objects() ?: emptyList()
+        items = items.filter { it.optString("id").matches(Regex("tt[0-9]+")) }
+        if (genre.isNotEmpty() && year > 1900) items = items.filter { it.optJSONArray("genres")?.toString()?.contains(genre, true) == true }
+        items = when (order) { "title" -> items.sortedBy { it.optString("name") }; "newest" -> items.sortedByDescending { it.optString("releaseInfo") }; else -> items }
+        return json("items" to JSONArray(items.take(60)))
+    }
+    fun search(args: JSONObject): JSONObject {
+        val tasks = listOf("movie", "series").map { type -> workers.submit(Callable { runCatching { browse(JSONObject(args.toString()).put("type", type)).getJSONArray("items").objects() }.getOrElse { emptyList() } }) }
+        val items = tasks.flatMap { it.get(35, TimeUnit.SECONDS) }.distinctBy { it.optString("id") }
+        return json("items" to JSONArray(items))
+    }
+    fun detail(args: JSONObject): JSONObject {
+        val id = args.getString("id")
+        require(id.matches(Regex("tt[0-9]+"))) { "Invalid title." }
+        val type = if (args.optString("type") == "series") "series" else "movie"
+        return data("meta/$type/$id").getJSONObject("meta")
+    }
+    fun sources(args: JSONObject): JSONObject {
+        val meta = args.optJSONObject("meta") ?: args
+        val title = meta.optString("name").trim()
+        val season = args.optInt("season")
+        val episode = args.optInt("episode")
+        val query = args.optString("query").ifBlank {
+            title + if (season > 0 && episode > 0) " S%02dE%02d".format(season, episode) else " " + meta.optString("releaseInfo").take(4)
+        }.trim().take(200)
+        require(query.isNotEmpty()) { "Enter a title to find sources." }
+        val settings = store.settings()
+        val cacheKey = "sources:$query:${settings}"
+        if (!args.optBoolean("refresh")) cache[cacheKey]?.let { if (System.currentTimeMillis() - it.first < 90_000) return JSONObject(it.second.toString()) }
+        val providers = listOf("pirateBay", "yts", "x1337", "kickass").filter { settings.optBoolean("${it}Enabled", true) }
+        val tasks = providers.map { provider -> workers.submit(Callable {
+            try {
+                val results = provider(provider, query)
+                Pair(json("name" to providerName(provider), "count" to results.size), results)
+            } catch (e: Exception) { Pair(json("name" to providerName(provider), "count" to 0, "error" to (e.message ?: "Unavailable")), emptyList()) }
+        }) }
+        val responses = tasks.map { it.get(35, TimeUnit.SECONDS) }
+        val maxHeight = settings.optInt("quality", 1080)
+        val rows = responses.flatMap { it.second }.distinctBy { it.optString("hash").ifBlank { it.optString("detail") } }
+            .filter { title.isBlank() || ReleaseMatcher.matches(it.optString("name"), title, season, episode, meta.optString("releaseInfo").take(4)) }
+            .sortedByDescending { ReleaseMatcher.score(it.optString("name"), it.optInt("seeds"), maxHeight) }
+        return json("items" to JSONArray(rows), "providers" to JSONArray(responses.map { it.first }), "query" to query).also { cache[cacheKey] = System.currentTimeMillis() to it }
+    }
+    fun resolve(source: JSONObject): String {
+        val magnet = source.optString("magnet")
+        if (magnet.startsWith("magnet:?")) return magnet
+        val detail = source.optString("detail")
+        require(detail.startsWith("https://")) { "This source has no available link." }
+        return Jsoup.parse(text(detail), detail).select("a[href^=magnet:]").firstOrNull()?.attr("href") ?: error("No torrent link was found. Try another source.")
+    }
+    private fun provider(provider: String, query: String): List<JSONObject> {
+        val settings = store.settings()
+        val base = settings.optString("${provider}URL", when (provider) { "pirateBay" -> "https://apibay.org"; "yts" -> "https://movies-api.accel.li"; "x1337" -> "https://1337x.to"; else -> "https://kickasstorrents.to" }).trimEnd('/')
+        require(base.startsWith("https://")) { "Provider address must use HTTPS." }
+        if (provider == "pirateBay") {
+            val rows = JSONArray(text("$base/q.php?q=${enc(query)}&cat=200"))
+            return rows.objects().filter { it.optString("info_hash").matches(Regex("[a-fA-F0-9]{40}")) && it.optString("id") != "0" }.map {
+                source(it.optString("name"), it.optString("info_hash"), it.optInt("seeders"), it.optLong("size"), provider)
+            }
+        }
+        if (provider == "yts") {
+            return JSONObject(text("$base/api/v2/list_movies.json?query_term=${enc(query)}&limit=30&sort_by=seeds"))
+                .optJSONObject("data")?.optJSONArray("movies")?.objects()?.flatMap { film ->
+                    film.optJSONArray("torrents")?.objects()?.map { item ->
+                        source("${film.optString("title")} ${film.optInt("year")} ${item.optString("quality")} ${item.optString("type")} ${item.optString("video_codec")}", item.optString("hash"), item.optInt("seeds"), item.optLong("size_bytes"), provider)
+                    } ?: emptyList()
+                }?.filter { it.optString("hash").matches(Regex("[a-fA-F0-9]{40}")) } ?: emptyList()
+        }
+        val doc = Jsoup.parse(text(base + (if (provider == "x1337") "/search/" else "/usearch/") + enc(query) + "/1/"), base)
+        if (doc.title().contains("just a moment", true) || doc.select("#challenge-form").isNotEmpty()) error("Provider is blocking requests.")
+        return doc.select(if (provider == "x1337") "tbody tr" else "tr.odd, tr.even").mapNotNull { row ->
+            val cells = row.select("td")
+            val anchor = row.select(if (provider == "x1337") "td:first-child a[href*=/torrent/]" else "a.cellMainLink").last() ?: return@mapNotNull null
+            if (cells.size < 6) return@mapNotNull null
+            val link = anchor.absUrl("href")
+            if (android.net.Uri.parse(link).host != android.net.Uri.parse(base).host) return@mapNotNull null
+            json("name" to anchor.text().take(350), "detail" to link, "provider" to providerName(provider), "seeds" to cells[if (provider == "x1337") 1 else 4].text().filter(Char::isDigit).toIntOrNull(), "sizeLabel" to cells[if (provider == "x1337") 4 else 1].text())
+        }
+    }
+    private fun source(name: String, hash: String, seeds: Int, size: Long, provider: String) = json("name" to name, "hash" to hash.lowercase(), "seeds" to seeds, "size" to size, "provider" to providerName(provider), "magnet" to "magnet:?xt=urn:btih:$hash&dn=${enc(name)}&tr=${enc("udp://tracker.opentrackr.org:1337/announce")}&tr=${enc("udp://open.stealth.si:80/announce")}")
+    private fun providerName(id: String) = when (id) { "pirateBay" -> "The Pirate Bay"; "yts" -> "YTS"; "x1337" -> "1337x"; else -> "KickassTorrents" }
+    companion object { fun enc(value: String) = URLEncoder.encode(value, "UTF-8").replace("+", "%20") }
+}
+
+/** Never autoplay a different episode, a season pack, a remake, or a camera release. */
+object ReleaseMatcher {
+    private fun words(value: String) = java.text.Normalizer.normalize(value, java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}"), "").lowercase().replace(Regex("[^a-z0-9]+"), " ").trim()
+    fun matches(release: String, title: String, season: Int, episode: Int, year: String): Boolean {
+        val clean = words(release)
+        val wanted = words(title)
+        if (!(" $clean ").contains(" $wanted ")) return false
+        if (season > 0 && episode > 0) {
+            val match = Regex("(?i)\\bS(\\d{1,2})E(\\d{1,3})(?![0-9])|\\b(\\d{1,2})x(\\d{1,3})(?![0-9])").find(release) ?: return false
+            val s = (match.groups[1]?.value ?: match.groups[3]?.value)?.toIntOrNull()
+            val e = (match.groups[2]?.value ?: match.groups[4]?.value)?.toIntOrNull()
+            if (s != season || e != episode || Regex("(?i)E\\d{1,3}(?:\\s*-\\s*E?|\\s*E)\\d{1,3}").containsMatchIn(release)) return false
+        } else {
+            if (Regex("(?i)\\bS\\d{1,2}\\b|\\bS\\d{1,2}E\\d+|\\bseason\\b").containsMatchIn(release)) return false
+            val years = Regex("\\b(?:19|20)\\d{2}\\b").findAll(release).map { it.value }.toList()
+            if (year.matches(Regex("(?:19|20)\\d{2}")) && years.isNotEmpty() && year !in years) return false
+        }
+        return true
+    }
+    fun score(name: String, seeds: Int, ceiling: Int): Int {
+        if (seeds <= 0 || Regex("(?i)\\b(?:cam|hdcam|telesync|hdts|tsrip)\\b").containsMatchIn(name)) return -10000
+        val height = Regex("(?i)\\b(2160|1080|720|480)p\\b").find(name)?.groupValues?.get(1)?.toInt() ?: 720
+        return (if (height > ceiling) -2000 else height) + (Math.log10(seeds.toDouble() + 1) * 150).toInt() + if (Regex("(?i)web.?dl|bluray|blu.ray").containsMatchIn(name)) 150 else 0
+    }
+}
