@@ -33,6 +33,7 @@ async function selected(key){await page.waitForFunction(k=>document.activeElemen
 async function select(selector){await page.locator(selector).focus();await page.keyboard.press('Enter');}
 try{
  await page.goto('http://127.0.0.1:8890/');await selected('title-tt0133093');
+ assert.equal(await page.locator('main').evaluate(e=>e.scrollTop),0,'Opening Home starts at the complete logo');
  await page.locator('#homeRemoteQrImage:not([hidden])').waitFor();
  const qr=page.locator('#homeRemoteQr'),card=page.locator('#homeRemoteQrCard');
  const compact=await card.boundingBox();assert(compact.x<=12&&compact.y<=10&&compact.width===66);
@@ -50,6 +51,14 @@ try{
  delayBrowse=0;
  await page.locator('[data-tab=home]').focus();await page.evaluate(()=>navigate('home'));await selected('title-tt0133093');assert(await qr.isVisible());
 
+ // Repeated Up must return all the way to the Home identity, not stop at a clipped search field.
+ await page.evaluate(()=>{main.scrollTop=main.scrollHeight;focusElement(document.querySelector('#homeSearch'));});
+ assert.equal(await page.locator('main').evaluate(e=>e.scrollTop),0);
+ await page.keyboard.press('ArrowUp');
+ assert.equal(await page.locator('main').evaluate(e=>e.scrollTop),0);
+ const brand=await page.locator('.brand').boundingBox(),viewport=await page.locator('main').boundingBox();
+ assert(brand.y>=viewport.y&&brand.y+brand.height<=viewport.y+viewport.height,'The complete Home logo must be visible after returning Up');
+ await page.evaluate(()=>focusPage());await selected('title-tt0133093');
  await page.keyboard.press('ArrowRight');await selected('title-tt1000');
  await page.keyboard.press('Enter');await selected('detail-play');await page.keyboard.press('Enter');await page.waitForFunction(()=>document.querySelector('#modal').hidden);
  assert.equal(plays.at(-1).meta.id,'tt1000');

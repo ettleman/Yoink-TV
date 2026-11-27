@@ -71,6 +71,14 @@ class MainActivity : Activity() {
     private var resumeAt = 0L
     private var wasPlaying = false
     private var wantsToPlay = false
+    @Volatile private var sourceSwitching = false
+    private var adaptedStart = false
+    private var recoveryJobId = ""
+    private var adaptAttempts = 0
+    private val slowSourceHashes = mutableSetOf<String>()
+    private var lastClockTime = -1L
+    private var lastClockAdvance = 0L
+    private var playbackBegan = 0L
     private var dragging = false
     private var lastSaved = 0L
     private val generation = AtomicInteger()
@@ -82,9 +90,10 @@ class MainActivity : Activity() {
                     timing.text = "${clock(p.time)} / ${clock(p.length)}"
                     if (!dragging) seek.progress = if (p.length > 0) (p.time * 1000 / p.length).toInt() else 0
                     updatePlayIcon()
+                    checkStreamHealth(p)
                     showResolution()
                     airplay?.updatePlayback(p.time / 1000f, p.length / 1000f, if (p.isPlaying) 1f else 0f, p.isPlaying || p.time > 0)
-                    if (System.currentTimeMillis() - lastSaved > 5000) saveProgress()
+                    if (!sourceSwitching && System.currentTimeMillis() - lastSaved > 5000) saveProgress()
                 }
             }
             handler.postDelayed(this, 500)
@@ -261,7 +270,8 @@ class MainActivity : Activity() {
         val uri = Uri.parse(url)
         require(uri.scheme in listOf("http", "https", "rtsp", "rtmp")) { "Unsupported video address." }
         finishScan(); dismissLeaveDialog()
-        saveProgress()
+        val adapting = adaptedStart; adaptedStart = false; recoveryJobId = ""
+        if (!adapting) { sourceSwitching = false; adaptAttempts = 0; slowSourceHashes.clear(); saveProgress() }
         val previousJob = mediaInfo.optString("jobId")
         if (previousJob.isNotBlank() && previousJob != info.optString("jobId")) app.transfers.get(previousJob)?.snapshot()?.takeIf { it.optString("mode") == "stream" && it.optString("state") != "complete" }?.let { app.transfers.pause(previousJob) }
         player?.stop()
@@ -280,17 +290,18 @@ class MainActivity : Activity() {
         mediaInfo = JSONObject(info.toString())
         val saved = app.store.objectAt("progress").optJSONObject(progressKey())
         resumeAt = saved?.optLong("time")?.takeIf { saved.optDouble("fraction") < 0.97 } ?: 0
-        val media = Media(vlc!!, uri).also { it.setHWDecoderEnabled(true, false); it.addOption(":http-reconnect"); it.addOption(":network-caching=${if (uri.host == "127.0.0.1") 750 else 1200}") }
+        val media = Media(vlc!!, uri).also { it.setHWDecoderEnabled(true, false); it.addOption(":http-reconnect"); it.addOption(":network-caching=${if (info.optString("jobId").isNotBlank()) 3500 else if (uri.host == "127.0.0.1") 900 else 1800}") }
         player!!.media = media; media.release()
         player!!.setEventListener { event ->
             when (event.type) {
-                MediaPlayer.Event.Playing -> { if (!wantsToPlay || !playerOpen) { player?.pause(); updatePlayIcon(); return@setEventListener }; updatePlayIcon(); title.text = mediaInfo.optString("name", "Now playing"); if (resumeAt > 0) { player?.setTime(resumeAt); resumeAt = 0 }; showControls() }
+                MediaPlayer.Event.Playing -> { if (sourceSwitching) return@setEventListener; if (!wantsToPlay || !playerOpen) { player?.pause(); updatePlayIcon(); return@setEventListener }; updatePlayIcon(); title.text = mediaInfo.optString("name", "Now playing"); if (resumeAt > 0) { player?.setTime(resumeAt); resumeAt = 0 }; showControls() }
                 MediaPlayer.Event.Paused -> updatePlayIcon()
                 MediaPlayer.Event.Buffering -> if (event.buffering < 100) { title.text = "${mediaInfo.optString("name", "Video")} · Buffering ${event.buffering.toInt()}%"; controls.visibility = View.VISIBLE } else title.text = mediaInfo.optString("name", "Now playing")
-                MediaPlayer.Event.EncounteredError -> { emit("playbackError", json("message" to "This source could not be played. Choose another source from the sources panel.")); stopPlayback() }
-                MediaPlayer.Event.EndReached -> { saveProgress(true); val previous = JSONObject(mediaInfo.toString()); stopPlayback(false); emit("ended", previous) }
+                MediaPlayer.Event.EncounteredError -> { if (sourceSwitching || adaptSource(true)) return@setEventListener; emit("playbackError", json("message" to "This source could not be played. Choose another source from the sources panel.")); stopPlayback() }
+                MediaPlayer.Event.EndReached -> { if (sourceSwitching) return@setEventListener; saveProgress(true); val previous = JSONObject(mediaInfo.toString()); stopPlayback(false); emit("ended", previous) }
             }
         }
+        sourceSwitching = false; lastClockTime = -1; playbackBegan = SystemClock.elapsedRealtime(); lastClockAdvance = playbackBegan
         playerOpen = true; mini = false
         videoFrame.visibility = View.VISIBLE
         setMini(false)
@@ -320,14 +331,16 @@ class MainActivity : Activity() {
     private fun stopPlayback(save: Boolean = true) {
         generation.incrementAndGet()
         finishScan(); dismissLeaveDialog()
-        if (save) saveProgress()
+        if (save && !(sourceSwitching && (player?.time ?: 0) <= 0)) saveProgress()
         val job = mediaInfo.optString("jobId")
+        val recovery = recoveryJobId; recoveryJobId = ""
+        if (recovery.isNotBlank() && recovery != job) app.transfers.pause(recovery)
         app.transfers.get(job)?.snapshot()?.takeIf { it.optString("mode") == "stream" && it.optString("state") != "complete" }?.let { app.transfers.pause(job) }
-        wantsToPlay = false; playerOpen = false; player?.stop(); videoFrame.visibility = View.GONE; web.visibility = View.VISIBLE; web.requestFocus()
+        sourceSwitching = false; wantsToPlay = false; playerOpen = false; player?.stop(); videoFrame.visibility = View.GONE; web.visibility = View.VISIBLE; web.requestFocus()
         emit("playerMode", json("mode" to "closed"))
         if (save) emit("stopped", JSONObject())
     }
-    private fun setPlaying(play: Boolean) { wantsToPlay = play && playerOpen; if (wantsToPlay) player?.play() else player?.pause(); updatePlayIcon() }
+    private fun setPlaying(play: Boolean) { wantsToPlay = play && playerOpen; if (!sourceSwitching) { if (wantsToPlay) player?.play() else player?.pause() }; lastClockAdvance = SystemClock.elapsedRealtime(); updatePlayIcon() }
     private fun togglePlay() { if (!playerOpen) return; if (scanSpeed != 0) finishScan(true) else setPlaying(!wantsToPlay); showControls() }
     private fun jump(delta: Long) { finishScan(true); player?.let { if (it.isSeekable) it.setTime((it.time + delta).coerceIn(0L, it.length.coerceAtLeast(0))) }; showControls() }
     private fun showControls() { if (!playerOpen || mini) return; controls.visibility = View.VISIBLE; handler.removeCallbacks(hideControls); handler.postDelayed(hideControls, 4500) }
@@ -410,6 +423,73 @@ class MainActivity : Activity() {
                 }
             }
         }
+    }
+    private fun checkStreamHealth(p: MediaPlayer) {
+        val now = SystemClock.elapsedRealtime()
+        if (!wantsToPlay || scanSpeed != 0 || dragging || leaveDialog?.isShowing == true || sourceSwitching) { lastClockAdvance = now; return }
+        if (p.time < lastClockTime || p.time > lastClockTime + 100) { lastClockTime = p.time; lastClockAdvance = now }
+        if (now - playbackBegan > 20_000 && now - lastClockAdvance > 12_000) adaptSource(false)
+    }
+    private fun adaptSource(failed: Boolean): Boolean {
+        if (!playerOpen || sourceSwitching || !tvVisible || !wantsToPlay || !mediaInfo.optBoolean("autoSource") || adaptAttempts >= 2) return false
+        val job = app.transfers.get(mediaInfo.optString("jobId")) ?: return false
+        val data = job.snapshot(); val p = player ?: return false
+        val required = if (p.length > 0) data.optLong("size") * 1000.0 / p.length else 0.0
+        if (!failed && (required <= 0 || data.optLong("rate") > required * 1.2 && data.optLong("aheadBytes") > 8 * 1024 * 1024)) return false
+        val context = JSONObject(mediaInfo.toString())
+        val meta = context.optJSONObject("meta") ?: return false
+        val oldHash = data.optString("hash"); slowSourceHashes += oldHash
+        val tried = slowSourceHashes.toSet()
+        val height = p.currentVideoTrack?.height?.takeIf { it > 0 } ?: app.store.settings().optInt("quality", 1080)
+        val preferred = if (height > 720) 720 else 480
+        val token = generation.get()
+        sourceSwitching = true; adaptAttempts++
+        emit("sourceAdjusting", json("message" to "This source is struggling. Finding a faster stream…"))
+        title.text = "Finding a faster stream…"; controls.visibility = View.VISIBLE
+        app.io.execute {
+            var replacement = ""
+            try {
+                val matches = app.catalog.sources(json("meta" to meta, "season" to context.optInt("season"), "episode" to context.optInt("episode"), "quality" to preferred)).getJSONArray("items").objects()
+                fun quality(row: JSONObject) = Regex("(?i)\\b(2160|1080|720|480)p\\b").find(row.optString("name"))?.groupValues?.get(1)?.toInt() ?: 720
+                val available = matches.filter { it.optInt("seeds") > 0 && it.optString("hash") !in tried }
+                val source = available.firstOrNull { quality(it) <= preferred } ?: available.firstOrNull { quality(it) <= height } ?: error("No faster alternative was found. Try View sources.")
+                val accepted = onMain {
+                    if (generation.get() != token || !playerOpen || !tvVisible) false
+                    else { saveProgress(); app.transfers.pause(job.id); player?.stop(); title.text = "Buffering a faster stream…"; true }
+                }
+                if (!accepted) return@execute
+                val next = app.transfers.add(json("source" to source, "meta" to meta, "season" to context.optInt("season"), "episode" to context.optInt("episode"), "name" to context.optString("name"), "mode" to "stream", "automatic" to true)) { generation.get() != token }
+                replacement = next.getString("id")
+                val stillWanted = onMain {
+                    if (generation.get() != token || !playerOpen || !tvVisible) false
+                    else { recoveryJobId = replacement; true }
+                }
+                if (!stillWanted) { app.transfers.remove(replacement); return@execute }
+                val stream = app.transfers.stream(replacement)
+                val acceptedPlayback = onMain {
+                    if (generation.get() != token || !playerOpen || !tvVisible) false
+                    else {
+                        val stayMini = mini; val resume = wantsToPlay
+                        val nextInfo = JSONObject(context.toString()).put("jobId", replacement).put("url", stream.getString("url"))
+                        adaptedStart = true; startPlayback(stream.getString("url"), nextInfo)
+                        if (stayMini) setMini(true)
+                        if (!resume) setPlaying(false)
+                        emit("sourceAdjusted", json("message" to "Switched to a faster ${quality(source)}p source. Playback position kept.")); true
+                    }
+                }
+                if (!acceptedPlayback) app.transfers.remove(replacement)
+            } catch (e: Exception) {
+                if (replacement.isNotBlank()) app.transfers.remove(replacement)
+                runOnUiThread {
+                    if (generation.get() == token) {
+                        sourceSwitching = false; recoveryJobId = ""; lastClockAdvance = SystemClock.elapsedRealtime()
+                        emit("sourceAdjusted", json("message" to (e.message ?: "Try another source from the player menu.")))
+                        if (player?.isPlaying != true) { emit("playbackError", json("message" to "This source cannot keep up. Choose another source from the player menu.")); stopPlayback() }
+                    }
+                }
+            }
+        }
+        return true
     }
     private fun showResolution() {
         if (mini || shownResolution.isNotBlank()) return
@@ -576,7 +656,7 @@ class MainActivity : Activity() {
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); intent.data?.let { emit("link", json("url" to it.toString())) } }
     override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); if (!hasFocus && ::controls.isInitialized) { handler.removeCallbacks(hideControls); controls.visibility = View.GONE } else if (hasFocus && ::controls.isInitialized && playerOpen && !mini && leaveDialog?.isShowing != true) { showControls(); (lastPlayerButton ?: playButton).requestFocus() } }
     override fun onStart() { super.onStart(); tvVisible = true }
-    override fun onStop() { tvVisible = false; airplay?.close(); airplay = null; finishScan(); saveProgress(); wasPlaying = wantsToPlay; setPlaying(false); super.onStop() }
+    override fun onStop() { tvVisible = false; if (sourceSwitching) { if ((player?.time ?: 0) > 0) saveProgress(); stopPlayback(false) }; airplay?.close(); airplay = null; finishScan(); saveProgress(); wasPlaying = wantsToPlay; setPlaying(false); super.onStop() }
     override fun onResume() { super.onResume(); if (wasPlaying && playerOpen) { setPlaying(true); wasPlaying = false } }
     override fun onDestroy() {
         synchronized(this) { remoteClosed = true; phoneRemote?.stop() }

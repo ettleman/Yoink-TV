@@ -75,6 +75,10 @@ class PhoneMediaTest {
     }
     @Test fun nativeAirPlayLoadsAndAdvertisesARealReceiverAndPhotoRotationWorks() {
         val activity = activity()
+        val watchdog = java.util.Timer(true)
+        watchdog.schedule(object : java.util.TimerTask() { override fun run() {
+            Thread.getAllStackTraces().filter { (thread, _) -> thread.name == "main" || thread.name.contains("Instr") || thread.name.contains("Thread-") }.forEach { (thread, stack) -> android.util.Log.w("YoinkTest", "AirPlay wait ${thread.name}: ${stack.joinToString("\n")}") }
+        } }, 20_000)
         try {
             val result = activity.performAction("castInfo", JSONObject()) as JSONObject
             assertTrue(result.getBoolean("airplay"))
@@ -126,7 +130,7 @@ class PhoneMediaTest {
             repeat(4) { activity.performAction("rotateCast", JSONObject()); val r = AirPlayReceiver::class.java.getDeclaredField("rotation").also { it.isAccessible = true }.getInt(receiver); assertEquals(((it + 1) * 90) % 360, r) }
             activity.performAction("stopCast", JSONObject())
             assertFalse((activity.performAction("playback", JSONObject()) as JSONObject).getBoolean("open"))
-        } finally { instrumentation.runOnMainSync { activity.finish() } }
+        } finally { watchdog.cancel(); instrumentation.runOnMainSync { activity.finish() } }
     }
     @Test fun selectedPhoneVideoStreamsThroughMemoryAndControlsStayResponsive() {
         val source = InstrumentationRegistry.getArguments().getString("sourceUrl")?.replace("/video.mp4", "/clip.mp4")

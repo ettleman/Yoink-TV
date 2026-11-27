@@ -11,7 +11,7 @@ class StreamWindowTest {
                 val range = StreamWindow.pieces(position, 0, last, pieceLength)
                 assertTrue(range.first >= 0 && range.last <= last)
                 assertTrue(position in range)
-                assertTrue(range.count().toLong() * pieceLength <= StreamWindow.DISK_BYTES)
+                assertTrue(range.count().toLong() * pieceLength <= StreamWindow.BANK_BYTES)
             }
         }
     }

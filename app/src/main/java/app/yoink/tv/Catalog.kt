@@ -97,7 +97,7 @@ class Catalog(private val store: Store) {
         fun result(complete: Boolean): JSONObject {
             val maxHeight = args.optInt("quality", settings.optInt("quality", 1080))
             val rows = responses.flatMap { it.second }.distinctBy { it.optString("hash").ifBlank { it.optString("detail") } }.filter(::matching)
-                .sortedByDescending { ReleaseMatcher.score(it.optString("name"), it.optInt("seeds"), maxHeight) }
+                .sortedByDescending { ReleaseMatcher.score(it.optString("name"), it.optInt("seeds"), maxHeight, it.optLong("size"), Regex("[0-9]+").find(meta.optString("runtime"))?.value?.toIntOrNull()?.let { minutes -> if (season > 0) maxOf(45, minutes) else minutes } ?: if (season > 0) 45 else 100) }
             val status = responses.map { it.first } + if (complete) emptyList() else providers.map(::providerName).filter { name -> responses.none { it.first.optString("name") == name } }.map { json("name" to it, "count" to 0, "pending" to true) }
             return json("items" to JSONArray(rows), "providers" to JSONArray(status), "query" to query)
         }
@@ -187,9 +187,14 @@ object ReleaseMatcher {
         }
         return true
     }
-    fun score(name: String, seeds: Int, ceiling: Int): Int {
+    fun score(name: String, seeds: Int, ceiling: Int, bytes: Long = 0, runtimeMinutes: Int = 0): Int {
         if (seeds <= 0 || Regex("(?i)\\b(?:cam|hdcam|telesync|hdts|tsrip)\\b").containsMatchIn(name)) return -10000
         val height = Regex("(?i)\\b(2160|1080|720|480)p\\b").find(name)?.groupValues?.get(1)?.toInt() ?: 720
-        return (if (height > ceiling) -2000 else height) + (Math.log10(seeds.toDouble() + 1) * 150).toInt() + if (Regex("(?i)web.?dl|bluray|blu.ray").containsMatchIn(name)) 150 else 0
+        val quality = if (height > ceiling) -2000 else when (height) { 2160 -> 420; 1080 -> 300; 720 -> 200; else -> 80 }
+        val availability = (Math.log10(seeds.toDouble() + 1) * 320).toInt()
+        val mbps = if (bytes > 0 && runtimeMinutes > 0) bytes * 8.0 / (runtimeMinutes * 60.0 * 1_000_000) else 0.0
+        val bandwidthCost = ((mbps - 5).coerceAtLeast(0.0) * 30).toInt().coerceAtMost(300)
+        val compatibility = if (Regex("(?i)\\bav1\\b").containsMatchIn(name)) -350 else 0
+        return quality + availability - bandwidthCost + compatibility + if (Regex("(?i)web.?dl|bluray|blu.ray").containsMatchIn(name)) 80 else 0
     }
 }

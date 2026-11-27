@@ -1,4 +1,24 @@
-# TV build verification — 0.4.2
+# TV build verification — 0.5.0
+
+## Catalogue buffering investigation
+
+Measured on the physical TCL on 27 November 2026. The active catalogue episode was approximately 3.79 GB / 62.55 minutes (about 8.1 Mb/s average). Its sparse source supplied only 1.4–2.9 Mb/s during the sample; no fixed buffer can sustain that deficit. The previous 32 MiB implementation also removed/re-added the active torrent at every window boundary, discarding connected peers and waiting for deletion before fetching more.
+
+The new reader uses two overlapping native torrent windows, urgent piece deadlines, an in-memory header cache and bounded footer probes. It collects trackers, web seeds and peer addresses before retiring a handle, preserves explicit magnet peers, and releases completed-window connections while retaining readable bytes. Metadata/seek/configuration does not hold a global lock over current-window reads. Status serialization runs once per second rather than for each HTTP copy. TV storage is usually bounded by 72 MiB, with a 128 MiB worst case for unusually large pieces; phone downloads retain one 32 MiB window.
+
+Source ranking now considers seed availability and approximate bitrate, and avoids preferring a huge weak 1080p release over a healthier compact 720p release. Automatically chosen sources may recover after sustained playback stalls by selecting a seeded lighter alternative; manual choices and paused playback are respected. Position and mini-player state survive recovery. No complete media file is retained on TV.
+
+The three-minute generated 720p H.264/AAC test uses a shared 1 MiB/s upstream limit across concurrent requests. Its first physical-TV run reached 170.15 seconds with four live window handovers, actual picture/audio output, a maximum observed clock gap of 255 ms and peak transient storage of 67,110,912 bytes. This exercises continued playback across boundaries, which the older short clip did not. These are controlled fixture results, not a guarantee for every public source, codec or network.
+
+The final release also passed the full sustained test through a native torrent seed peer, with a 1 MiB/s upload cap: 170.15 seconds played, four live handovers, maximum observed clock gap 254 ms and 67,110,912-byte peak stream storage. Its generated test-only seed copy is removed afterward.
+
+A real local torrent seed peer also verified metadata discovery and automatic source replacement at 8 seconds with mini-player state retained. Manual source choices and pauses do not trigger replacement. Stop during a subsequent metadata wait immediately removes the pending replacement and its buffer, without reopening playback.
+
+Home opens with its content scroll position at zero, keeping the complete logo visible without an initial Up press. Home navigation now resets the content scroll position when focus returns to Search/the hero or header. A compact short-screen hero preserves space for the first row. WebKit keypad regression verifies the complete logo on entry and after returning Up; the native Home test verifies the same scroll behavior and scans the fully enlarged QR after its transition finishes. Existing phone viewport checks pass.
+
+Release checks also passed: 7 unit tests, Android lint, both signed installers and matching shared assets/DEX/ARMv7 libraries; physical-TV large-file ranges and backward/forward seeks; all three phone-media cases together (including byte-identical complete phone download/audio, AirPlay hardware rendering, rotation and responsive controls); all three player UX cases; both phone-remote protocol cases. An early invocation used a mismatched source fixture and was discarded; a multi-class casting run also hung, while a fresh run of the entire PhoneMediaTest class passed. No AirPlay implementation changes are included here. The long-play fixture now explicitly clears its own saved position before playback and stops the player before cleaning its history, so repeat runs cannot pass by resuming near the end.
+
+## Previous Home QR verification
 
 Home QR update, tested on the same physical TCL on 27 November 2026:
 
@@ -25,7 +45,7 @@ Passed:
 - WebKit phone UI at 320 × 690, 390 × 844, 430 × 932 portrait and 852 × 393 landscape: search, browsing, TV transport, future-episode countdowns, sources, saved pairing, AirPlay instructions, photo selection/rotation and the quality → download → actual binary browser-file flow. No page-level horizontal overflow; filters scroll independently.
 - Shared ARMv7 native libraries, DEX and assets are byte-identical between the tested ARMv7 and universal APKs. Existing release signer and package identity are retained.
 
-The source-provider race returns healthy matches promptly while slow providers continue warming the cache. Network resolution no longer holds the transfer lock needed by Stop. VLC uses a smaller network cache; regular TV playback retains its existing surface path, while cast video uses a rotatable texture.
+The source-provider race returns healthy matches promptly while slow providers continue warming the cache. Network resolution no longer holds the transfer lock needed by Stop. VLC previously used a smaller network cache; catalogue streaming now uses a 3.5-second playback cache alongside its read-ahead windows; regular TV playback retains its existing surface path, while cast video uses a rotatable texture.
 
 Tests use generated H.264/AAC colour bars/tone. The 8 GiB suffix is virtual, not stored in full on either device. Instrumentation alone allows its private LAN torrent web-seed; production retains libtorrent's SSRF protection. No Mac is needed at runtime.
 

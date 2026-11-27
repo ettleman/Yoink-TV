@@ -95,7 +95,9 @@ function focusRoute() { return page==='detail'?`detail:${meta?.id}:${selectedSea
 function findFocus(key, scope = document) { return focusables(scope).find(el=>focusKey(el)===key); }
 function focusElement(el) {
   if(isRemote || !el || el.disabled || !el.isConnected || el.closest('[hidden]'))return false;
-  el.focus({preventScroll:true}); el.scrollIntoView({block:'nearest',inline:'nearest',behavior:'auto'}); return true;
+  el.focus({preventScroll:true}); el.scrollIntoView({block:'nearest',inline:'nearest',behavior:'auto'});
+  if(page==='home'&&(el.closest('header')||el.closest('.home-hero')))main.scrollTop=0;
+  return true;
 }
 function rememberFocus() {
   if(isRemote || !main.dataset.focusRoute)return;
@@ -125,7 +127,7 @@ function focusPage(options={}) {
     const saved=options.restore?focusMemory.get(focusRoute()):null;
     if(saved){[...main.querySelectorAll('.rail,.chips')].forEach((el,i)=>el.scrollLeft=saved.strips?.[i]||0);main.scrollTop=saved.scroll||0;}
     const target=findFocus(options.focus,main)||findFocus(saved?.key,main)||defaultPageFocus()||focusables(main)[0];
-    focusElement(target);rememberFocus();
+    focusElement(target);if(page==='home'&&!saved&&!options.focus)main.scrollTop=0;rememberFocus();
   });
 }
 function restoreOverlayFocus() { if(isRemote)return; if(!focusElement(focusedBeforeOverlay))focusPage({focus:focusKey(focusedBeforeOverlay),restore:true}); }
@@ -151,7 +153,7 @@ function headerState() {
   $('#nowPlaying').hidden = playerMode === 'closed';
 }
 for (const tab of ['home','explore','library']) { const el = $(`[data-tab="${tab}"]`); el.innerHTML = icon(tab) + tab[0].toUpperCase() + tab.slice(1); el.onclick = () => guard(() => navigate(tab)); }
-if($('#homeRemoteQr')){const qr=$('#homeRemoteQr');$('#homeRemoteQrPlaceholder').innerHTML=icon('phone');qr.onclick=()=>guard(()=>api('phoneRemote'));qr.onfocus=()=>qr.setAttribute('aria-expanded','true');qr.onblur=()=>qr.setAttribute('aria-expanded','false');}
+if($('#homeRemoteQr')){const qr=$('#homeRemoteQr');$('#homeRemoteQrPlaceholder').innerHTML=icon('phone');qr.onclick=()=>guard(()=>api('phoneRemote'));qr.onfocus=()=>{qr.setAttribute('aria-expanded','true');if(page==='home')main.scrollTop=0;};qr.onblur=()=>qr.setAttribute('aria-expanded','false');}
 $('#phoneButton').innerHTML = icon('phone'); $('#phoneButton').onclick = () => guard(() => api('phoneRemote'));
 $('#settingsButton').innerHTML = icon('settings'); $('#settingsButton').onclick = () => guard(() => navigate('settings'));
 $('#nowPlaying').innerHTML = icon('play'); $('#nowPlaying').onclick = () => guard(() => api('maximize'));
@@ -270,14 +272,14 @@ async function playTitle(m,v=null) {
   const ceiling=state.settings.quality||1080;
   const candidate=candidates.find(s=>Number(/\b(2160|1080|720|480)p\b/i.exec(s.name)?.[1]||720)<=ceiling)||candidates[0];
   if (!candidate) { closeModal(); return openSources(m,v); }
-  await startSource(candidate,m,v,'stream');
+  await startSource(candidate,m,v,true);
 }
-async function startSource(source,m,v) {
+async function startSource(source,m,v,automatic=false) {
   closeDrawer();const request=++sourceVersion;
-  const info=playInfo(m,v);
+  const info={...playInfo(m,v),autoSource:automatic===true};
   showModal(`<h2>Getting ready to play</h2><p>${esc(info.name)}</p><p><span class="loader"></span>Connecting to the source…</p>${button('Cancel',()=>{sourceVersion++;closeModal();})}`);
   try {
-    const job=await api('add',{source,meta:m,season:v?.season||0,episode:v?.episode||0,name:info.name,mode:'stream'});
+    const job=await api('add',{source,meta:m,season:v?.season||0,episode:v?.episode||0,name:info.name,mode:'stream',automatic:automatic===true});
     if(request!==sourceVersion){await api('cancelPlay',{id:job.id});return;}
     await playJob(job,info);
   } catch (error) { if(request!==sourceVersion)return;showModal(`<h2>Unable to start this source</h2><p>${esc(error.message)}</p><div class="actions">${isRemote&&released(v)?button('Download to this device',()=>downloadTitle(m,v),'menu-item','download'):''}${button('View sources',()=>{closeModal();openSources(m,v);},'primary')}${button('Close',closeModal)}</div>`); }
@@ -388,7 +390,7 @@ function addCollection() {
 async function removeCollection(id) { state=await api('carousels',{items:state.carousels.filter(c=>c.id!==id)});navigate('home'); }
 function settings() {
   const s=state.settings;
-  main.innerHTML=`<div class="section-head"><div><h1>Settings</h1><p class="muted small">Yoink ${esc(state.version)} · ${esc(state.device)}</p></div></div><div class="settings-grid"><section class="settings-card"><h2>Playback & storage</h2><p>This TV handles streaming and playback itself. Keep space free for Fire OS and other apps.</p><label>Preferred quality<select id="qualitySetting">${[1080,720,480,2160].map(q=>`<option value="${q}" ${q===(s.quality||1080)?'selected':''}>${q}p ${q===1080?'· Recommended':''}</option>`).join('')}</select></label><label>Play next episode<select id="autoplaySetting"><option value="yes" ${s.autoplay!==false?'selected':''}>On</option><option value="no" ${s.autoplay===false?'selected':''}>Off</option></select></label><p>${formatBytes(state.freeSpace)} free on this TV. Streaming uses a temporary buffer of about 32 MB, cleared when playback stops.</p>${button('Save preferences',async()=>{state=await api('saveSettings',{...state.settings,quality:Number($('#qualitySetting').value),autoplay:$('#autoplaySetting').value==='yes'});toast('Preferences saved.');},'primary')}${button('Streaming status',()=>navigate('buffer'),'soft')}</section><section class="settings-card"><h2>Remote control</h2>${button('Use your phone',()=>api('phoneRemote'),'primary','phone')}<p>Use the direction buttons to move. Select opens or plays. Back returns to browsing while video continues in the mini player.</p><p>While watching, left and right skip ten seconds when controls are hidden. Play/Pause works throughout the app. Menu opens audio, captions and speed controls.</p>${button('Open live TV playlist',()=>addPlaylist(),'','tv')}<p>No account or Mac is required.</p></section><section class="settings-card"><h2>Sources</h2><p>Provider availability can vary. Change a provider address if its service moves.</p>${[['pirateBay','The Pirate Bay','https://apibay.org'],['yts','YTS','https://movies-api.accel.li'],['x1337','1337x','https://1337x.to'],['kickass','KickassTorrents','https://kickasstorrents.to']].map(([key,name,url])=>`<label>${esc(name)}<select id="${key}Enabled"><option value="yes" ${s[`${key}Enabled`]!==false?'selected':''}>Enabled</option><option value="no" ${s[`${key}Enabled`]===false?'selected':''}>Disabled</option></select><input id="${key}URL" type="url" value="${esc(s[`${key}URL`]||url)}"></label>`).join('')}${button('Save sources',saveProviders,'primary')}</section><section class="settings-card"><h2>About Yoink</h2><p>An independent TV edition of Yoink, designed for a remote and built to run directly on Fire TV.</p><p>Video and audio are played by LibVLC. Torrent transfers use libtorrent4j. Web links are inspected by yt-dlp for direct streaming.</p>${button('Open source notices',()=>notices())}${button('Quit Yoink',()=>api('quit'),'soft')}</section></div>`;
+  main.innerHTML=`<div class="section-head"><div><h1>Settings</h1><p class="muted small">Yoink ${esc(state.version)} · ${esc(state.device)}</p></div></div><div class="settings-grid"><section class="settings-card"><h2>Playback & storage</h2><p>This TV handles streaming and playback itself. Keep space free for Fire OS and other apps.</p><label>Preferred quality<select id="qualitySetting">${[1080,720,480,2160].map(q=>`<option value="${q}" ${q===(s.quality||1080)?'selected':''}>${q}p ${q===1080?'· Recommended':''}</option>`).join('')}</select></label><label>Play next episode<select id="autoplaySetting"><option value="yes" ${s.autoplay!==false?'selected':''}>On</option><option value="no" ${s.autoplay===false?'selected':''}>Off</option></select></label><p>${formatBytes(state.freeSpace)} free on this TV. Streaming uses a temporary buffer, usually up to 72 MB (128 MB maximum), cleared when playback stops.</p>${button('Save preferences',async()=>{state=await api('saveSettings',{...state.settings,quality:Number($('#qualitySetting').value),autoplay:$('#autoplaySetting').value==='yes'});toast('Preferences saved.');},'primary')}${button('Streaming status',()=>navigate('buffer'),'soft')}</section><section class="settings-card"><h2>Remote control</h2>${button('Use your phone',()=>api('phoneRemote'),'primary','phone')}<p>Use the direction buttons to move. Select opens or plays. Back returns to browsing while video continues in the mini player.</p><p>While watching, left and right skip ten seconds when controls are hidden. Play/Pause works throughout the app. Menu opens audio, captions and speed controls.</p>${button('Open live TV playlist',()=>addPlaylist(),'','tv')}<p>No account or Mac is required.</p></section><section class="settings-card"><h2>Sources</h2><p>Provider availability can vary. Change a provider address if its service moves.</p>${[['pirateBay','The Pirate Bay','https://apibay.org'],['yts','YTS','https://movies-api.accel.li'],['x1337','1337x','https://1337x.to'],['kickass','KickassTorrents','https://kickasstorrents.to']].map(([key,name,url])=>`<label>${esc(name)}<select id="${key}Enabled"><option value="yes" ${s[`${key}Enabled`]!==false?'selected':''}>Enabled</option><option value="no" ${s[`${key}Enabled`]===false?'selected':''}>Disabled</option></select><input id="${key}URL" type="url" value="${esc(s[`${key}URL`]||url)}"></label>`).join('')}${button('Save sources',saveProviders,'primary')}</section><section class="settings-card"><h2>About Yoink</h2><p>An independent TV edition of Yoink, designed for a remote and built to run directly on Fire TV.</p><p>Video and audio are played by LibVLC. Torrent transfers use libtorrent4j. Web links are inspected by yt-dlp for direct streaming.</p>${button('Open source notices',()=>notices())}${button('Quit Yoink',()=>api('quit'),'soft')}</section></div>`;
 }
 async function saveProviders() {
   const s={...state.settings};for(const key of ['pirateBay','yts','x1337','kickass']){s[`${key}Enabled`]=$(`#${key}Enabled`).value==='yes';const url=$(`#${key}URL`).value.trim().replace(/\/+$/,'');if(!/^https:\/\//i.test(url))return toast('Provider addresses must start with https://.');s[`${key}URL`]=url;}state=await api('saveSettings',s);toast('Source settings saved.');
@@ -421,6 +423,7 @@ function back() {
   if (!isRemote) return api('quit');
 }
 window.onNative=(name,data)=>guard(async()=>{
+  if(name==='sourceAdjusting'||name==='sourceAdjusted')return toast(data.message);
   if(name==='back')return back();
   if(name==='navigate')return navigate(data.page);
   if(name==='menu'){const episode=document.activeElement.closest?.('.episode');if(episode)return episode.querySelector('.episode-footer button').click();return navigate('settings');}

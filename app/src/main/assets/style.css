@@ -181,3 +181,6 @@ select { padding:9px 16px; font-size:13px; max-width:180px; min-height:38px; } o
 .home-qr:focus .qr-card{width:220px;width:clamp(140px,calc(50vw - 208px),220px);box-shadow:0 0 0 3px var(--mint),0 14px 40px #0009}
 .home-qr:focus .qr-help{max-height:84px;opacity:1;padding:8px 4px 10px}
 @media(prefers-reduced-motion:reduce){.home-qr .qr-card,.home-qr .qr-help{transition:none}}
+
+/* Keep the Home identity and first row visible together on 540p TV viewports. */
+@media(max-height:600px){body:not(.phone-remote) .home-hero{padding-top:6px}body:not(.phone-remote) .brand{font-size:46px}body:not(.phone-remote) .brand svg{width:52px;height:52px}body:not(.phone-remote) .home-hero>.muted{margin-bottom:14px}body:not(.phone-remote) .home-hero .actions{margin-top:12px}}

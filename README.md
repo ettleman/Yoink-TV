@@ -11,11 +11,12 @@ Tested on the TCL_32V5D-UK running Fire OS 14 (Android API 34, ARMv7 apps). Andr
 - Glass Home, Explore and Library screens with remote focus navigation and matching house, compass and bookmark icons.
 - Movie and TV search, genre/year/sort filters, metadata, saved titles, episode saves, watched markers and continue watching.
 - Full-page season/episode cards, release countdowns, automatic source ranking, and a right-hand panel for alternative sources.
-- On-device DHT/torrent streaming with a rolling 32 MiB temporary disk buffer. The piece-aware loopback server supports forward/backward seeking; stopping playback clears the buffer. About 75 MiB of free space is required for the buffer and working room.
+- On-device DHT/torrent streaming with two overlapping 32 MiB windows: the next fills while the current window remains playable. Container probes have a separate bounded allowance within each window. Typical disk limit is 72 MiB, at most 128 MiB for unusually large torrent pieces; stopping clears it. Keep at least 140 MiB free. No full media file is retained.
 - Magnet/direct `.torrent` links, direct video streaming, metadata-only yt-dlp link inspection and M3U live TV playlists. Pages requiring separate audio/video files to be merged cannot be saved or merged on this device; choose a directly playable source.
 - Native LibVLC picture, audio, captions, full-window/mini playback, ten-second skips, tracks, speed, subtitle timing and next-episode autoplay.
 - Phone downloads save the original film/episode file directly to the phone through a separate rolling 32 MiB window, with real byte progress, rate/ETA, original filename, binary attachment and resumable HTTP ranges. No complete file is stored on the TV. One phone download may run alongside one TV stream.
 - Cast selected phone photos/videos without saving a full copy on TV. The paired remote can also enable a PIN-protected **Yoink TV** AirPlay receiver for Photos → Share → AirPlay and Control Centre mirroring. Rotate photos/video in 90° steps from the phone; cast video also offers Rotate in the TV Menu.
+- Source ranking balances resolution, availability and estimated bitrate. Automatically selected sources that remain stalled can switch to a lighter seeded alternative, preserving position and mini-player state; manually chosen sources are respected.
 - A brief top-right badge shows the actual decoded video dimensions. Healthy source matches return promptly while slower providers continue filling the cache.
 - A minimal local phone remote: scan the QR code, search/browse on the phone, select Play on TV, and pause/resume/seek/stop. Video remains on the TV.
 
@@ -68,6 +69,8 @@ Set `YOINK_TV_ABIS=armeabi-v7a` for the smaller TCL installer; leave it unset fo
 
 `PlaybackSafetyTest` checks source matching and HTTP ranges. `StreamWindowTest` checks piece-window bounds. `BoundedStreamingTest` exercises an 8 GiB generated torrent with less free device space: exact ranges near the beginning/middle/end, backward reads, bounded storage, native picture/audio, pause/seek and cleanup.
 
+`SustainedStreamingTest` plays a generated three-minute 720p H.264/AAC clip through a shared 1 MiB/s rate limit, asserting bounded storage, actual video/audio output and multiple live window handovers without sustained stalls. Run `YOINK_TV_FIXTURE_HOST=<LAN-IP> node scripts/serve-paced-fixture.mjs <180-second-clip.mp4>` and pass `/paced.torrent` as `pacedFixtureUrl`. For a native torrent peer instead of the HTTP web seed, also pass `seedVideoUrl` pointing to an unrestricted copy of that same generated clip. Instrumentation alone creates and removes its local seed copy; the production player still uses only bounded windows. `SourceRecoveryTest` uses a real on-device torrent seed peer to exercise automatic replacement, saved position, mini-player state and manual/pause safeguards.
+
 `PlayerUxTest` exercises the actual TCL keypad: six icon controls, focus order, forward/reverse scan speeds, captions, Back cancellation, Minimise/Stop with buffer cleanup, natural-ending completion/event delivery, and Play being selected on opening a real catalogue title. It intercepts the Play activation during catalogue testing instead of retrieving real film sources.
 
 `PhoneRemoteTest` checks authorization, foreign-origin/unsupported-action rejection, disabled downloads, private-file isolation, HTTP-driven native play/pause/seek/stop, QR decoding from the real TV screen, and legacy-file removal without losing library data.
@@ -76,7 +79,7 @@ Supply generated test media using `YOINK_TV_FIXTURE_HOST=<LAN-IP> node scripts/s
 
 For phone layout and interaction checks, run `npm install` in `scripts`, `npx playwright install webkit`, and `npm run check-phone-remote`. It uses generated catalogue fixtures and checks 320/390/430-pixel portrait layouts and 852-pixel landscape, search, TV play/transport, future episodes, source panels, pairing persistence and horizontal containment. Test artifacts default to `/tmp/yoink-phone-remote-tests`.
 
-Run `npm run check-tv-navigation` in `scripts` for the desktop TV WebView layout and keypad fixture tests, including autoplay across seasons and cancellation.
+Run `npm run check-tv-navigation` in `scripts` for the desktop TV WebView layout and keypad fixture tests, including autoplay across seasons, cancellation, and returning Home fully to the top so the complete logo is visible.
 
 See [VALIDATION.md](VALIDATION.md) for results and limits.
 

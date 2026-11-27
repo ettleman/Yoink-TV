@@ -40,7 +40,7 @@ class Transfers(private val app: YoinkApp) {
     }
     fun list() = JSONArray(jobs.values.map { it.snapshot() }.sortedByDescending { it.optLong("created") })
     @Synchronized private fun persist() = app.store.put("transfers", list())
-    fun add(args: JSONObject): JSONObject {
+    fun add(args: JSONObject, cancelled: () -> Boolean = { false }): JSONObject {
         require(args.optString("mode", "stream") == "stream") { "Yoink is streaming only. Saving media to the TV is no longer supported." }
         var uri = args.optString("uri").trim()
         val source = args.optJSONObject("source")
@@ -63,6 +63,7 @@ class Transfers(private val app: YoinkApp) {
         val hash = info?.infoHashes()?.best?.toHex() ?: if (magnet) AddTorrentParams.parseMagnetUri(uri).infoHashes.best.toHex() else ""
         require(magnet) { "Open this video using direct streaming." }
         return synchronized(this) {
+        check(!cancelled()) { "Playback changed." }
         val mode = "stream"
         val existing = jobs.values.firstOrNull { it.snapshot().optString("hash") == hash && hash.isNotBlank() && it.snapshot().optString("mode") == mode && it.snapshot().optString("state") != "cancelled" }
         if (existing != null) {
@@ -72,8 +73,8 @@ class Transfers(private val app: YoinkApp) {
         if (mode == "stream") jobs.values.filter { it.snapshot().optString("mode") == "stream" }.forEach { endStream(it, true) }
         val id = UUID.randomUUID().toString()
         if (torrentFile != null) File(File(directory, id).also { it.mkdirs() }, "source.torrent").writeBytes(torrentFile)
-        val meta = args.optJSONObject("meta") ?: JSONObject()
-        val job = Job(json("id" to id, "uri" to uri, "hash" to hash, "kind" to if (magnet) "torrent" else "web", "mode" to "stream", "name" to args.optString("name").ifBlank { meta.optString("name").ifBlank { source?.optString("name") ?: "Video" } }, "meta" to meta, "season" to args.optInt("season"), "episode" to args.optInt("episode"), "state" to "starting", "created" to System.currentTimeMillis(), "progress" to 0, "fileIndex" to -1, "quality" to args.optInt("quality", app.store.settings().optInt("quality", 1080))))
+        val meta = JSONObject(args.optJSONObject("meta")?.toString() ?: "{}").also { it.remove("videos") }
+        val job = Job(json("id" to id, "uri" to uri, "hash" to hash, "kind" to if (magnet) "torrent" else "web", "mode" to "stream", "automatic" to args.optBoolean("automatic"), "source" to source, "name" to args.optString("name").ifBlank { meta.optString("name").ifBlank { source?.optString("name") ?: "Video" } }, "meta" to meta, "season" to args.optInt("season"), "episode" to args.optInt("episode"), "state" to "starting", "created" to System.currentTimeMillis(), "progress" to 0, "fileIndex" to -1, "quality" to args.optInt("quality", app.store.settings().optInt("quality", 1080))))
         jobs[id] = job
         persist()
         app.io.execute { runCatching { startStream(job) }.onFailure { fail(job, it) } }
@@ -138,7 +139,7 @@ class Transfers(private val app: YoinkApp) {
             if (data.optString("state") == "failed") error(data.optString("error"))
             val transient = job.streaming
             if (transient?.ready() == true) {
-                transient.read(0, ByteArray(1), 0, 1) { job.cancelled }
+                transient.preroll()
                 return json("url" to "http://127.0.0.1:${server.listeningPort}/video/${job.id}", "job" to job.snapshot())
             }
             Thread.sleep(100)

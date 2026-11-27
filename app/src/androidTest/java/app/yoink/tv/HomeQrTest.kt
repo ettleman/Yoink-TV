@@ -25,7 +25,8 @@ class HomeQrTest {
             js("document.querySelector('[data-tab=home]').focus()")
             i.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_LEFT)
             waitFor { js("document.activeElement.id") == "\"homeRemoteQr\"" }
-            waitFor { js("document.querySelector('#homeRemoteQrCard').getBoundingClientRect().width>132") == "true" }
+            waitFor { js("document.querySelector('#homeRemoteQrCard').getBoundingClientRect().width>=219") == "true" }
+            Thread.sleep(300) // Allow the final enlarged QR to reach the display compositor.
             val bitmap = i.uiAutomation.takeScreenshot()
             val pixels = IntArray(bitmap.width * bitmap.height)
             bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
@@ -38,6 +39,12 @@ class HomeQrTest {
             waitFor { js("document.querySelector('#homeRemoteQrCard').getBoundingClientRect().width<=67") == "true" }
             js("document.querySelector('main').scrollTop=99999")
             assertEquals("true", js("document.querySelector('#homeRemoteQr').getBoundingClientRect().top<=10"))
+            waitFor { js("Boolean(document.querySelector('#homeSearch'))") == "true" }
+            js("focusElement(document.querySelector('#homeSearch'))")
+            assertEquals("0", js("main.scrollTop"))
+            i.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_UP)
+            assertEquals("0", js("main.scrollTop"))
+            assertEquals("The entire logo must be visible after returning to the top", "true", js("document.querySelector('.brand').getBoundingClientRect().top>=main.getBoundingClientRect().top"))
             js("navigate('explore')")
             waitFor { js("document.querySelector('#homeRemoteQr').hidden") == "true" }
             js("navigate('home')")

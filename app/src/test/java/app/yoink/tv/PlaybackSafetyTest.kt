@@ -27,6 +27,10 @@ class PlaybackSafetyTest {
         assertFalse(ReleaseMatcher.matches("The Traitors Canada S04E10-E12 1080p", "The Traitors Canada", 4, 10, "2023"))
         assertFalse(ReleaseMatcher.matches("The Traitors S04E10 1080p", "The Traitors Canada", 4, 10, "2023"))
     }
+    @Test fun streamingPrefersSourcesThatCanKeepUpOverSparselySeededHugeFiles() {
+        assertTrue(ReleaseMatcher.score("Show 720p WEB-DL", 50, 1080, 500_000_000, 45) > ReleaseMatcher.score("Show 1080p WEB-DL", 5, 1080, 3_800_000_000, 45))
+        assertTrue(ReleaseMatcher.score("Show 1080p WEB-DL", 50, 1080, 900_000_000, 45) > ReleaseMatcher.score("Show 720p WEB-DL", 50, 1080, 500_000_000, 45))
+    }
     @Test fun moviesRejectRemakesAndPreferHealthyFullHdSources() {
         assertTrue(ReleaseMatcher.matches("Dune.2021.1080p.WEB-DL", "Dune", 0, 0, "2021"))
         assertFalse(ReleaseMatcher.matches("Dune.1984.1080p.BluRay", "Dune", 0, 0, "2021"))
