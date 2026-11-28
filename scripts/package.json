@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "fixture": "node serve-fixture.mjs",
+    "check-sports": "node check-sports.mjs",
     "check-phone-remote": "node check-phone-remote.mjs",
     "check-tv-navigation": "node check-tv-navigation.mjs"
   },

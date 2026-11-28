@@ -75,7 +75,11 @@ class MainActivity : Activity() {
     private var adaptedStart = false
     private var recoveryJobId = ""
     private var adaptAttempts = 0
+    private var sportsRelay: HlsRelay? = null
+    private var sportsAttempts = 0
+    private val failedSportsChannels = mutableSetOf<String>()
     private val slowSourceHashes = mutableSetOf<String>()
+    private var lastSportsFrames = 0
     private var lastClockTime = -1L
     private var lastClockAdvance = 0L
     private var playbackBegan = 0L
@@ -87,7 +91,8 @@ class MainActivity : Activity() {
         override fun run() {
             player?.let { p ->
                 if (playerOpen) {
-                    timing.text = "${clock(p.time)} / ${clock(p.length)}"
+                    timing.text = if (mediaInfo.optBoolean("live")) "LIVE" else "${clock(p.time)} / ${clock(p.length)}"
+                    seek.visibility = if (mediaInfo.optBoolean("live") && !p.isSeekable) View.GONE else View.VISIBLE
                     if (!dragging) seek.progress = if (p.length > 0) (p.time * 1000 / p.length).toInt() else 0
                     updatePlayIcon()
                     checkStreamHealth(p)
@@ -267,11 +272,18 @@ class MainActivity : Activity() {
     }
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
     private fun startPlayback(url: String, info: JSONObject) {
-        val uri = Uri.parse(url)
+        sportsRelay?.close(); sportsRelay = null
+        val playbackUrl = if (info.optJSONObject("sports")?.optBoolean("relay") == true) {
+            val context = info.getJSONObject("sports")
+            app.sports.relay(url, context.optString("agent"), context.optString("referrer")).also { sportsRelay = it }.url
+        } else url
+        val uri = Uri.parse(playbackUrl)
         require(uri.scheme in listOf("http", "https", "rtsp", "rtmp")) { "Unsupported video address." }
         finishScan(); dismissLeaveDialog()
-        val adapting = adaptedStart; adaptedStart = false; recoveryJobId = ""
-        if (!adapting) { sourceSwitching = false; adaptAttempts = 0; slowSourceHashes.clear(); saveProgress() }
+        val adapting = adaptedStart; adaptedStart = false
+        if (!adapting && recoveryJobId.isNotBlank() && recoveryJobId != info.optString("jobId")) app.transfers.pause(recoveryJobId)
+        recoveryJobId = ""
+        if (!adapting) { generation.incrementAndGet(); sourceSwitching = false; adaptAttempts = 0; sportsAttempts = 0; failedSportsChannels.clear(); slowSourceHashes.clear(); saveProgress() }
         val previousJob = mediaInfo.optString("jobId")
         if (previousJob.isNotBlank() && previousJob != info.optString("jobId")) app.transfers.get(previousJob)?.snapshot()?.takeIf { it.optString("mode") == "stream" && it.optString("state") != "complete" }?.let { app.transfers.pause(previousJob) }
         player?.stop()
@@ -289,19 +301,23 @@ class MainActivity : Activity() {
         }
         mediaInfo = JSONObject(info.toString())
         val saved = app.store.objectAt("progress").optJSONObject(progressKey())
-        resumeAt = saved?.optLong("time")?.takeIf { saved.optDouble("fraction") < 0.97 } ?: 0
+        resumeAt = if (info.optBoolean("live")) 0 else saved?.optLong("time")?.takeIf { saved.optDouble("fraction") < 0.97 } ?: 0
         val media = Media(vlc!!, uri).also { it.setHWDecoderEnabled(true, false); it.addOption(":http-reconnect"); it.addOption(":network-caching=${if (info.optString("jobId").isNotBlank()) 3500 else if (uri.host == "127.0.0.1") 900 else 1800}") }
+        info.optJSONObject("sports")?.let { sports ->
+            sports.optString("agent").takeIf { it.isNotBlank() }?.let { media.addOption(":http-user-agent=$it") }
+            sports.optString("referrer").takeIf { it.startsWith("http://") || it.startsWith("https://") }?.let { media.addOption(":http-referrer=$it") }
+        }
         player!!.media = media; media.release()
         player!!.setEventListener { event ->
             when (event.type) {
                 MediaPlayer.Event.Playing -> { if (sourceSwitching) return@setEventListener; if (!wantsToPlay || !playerOpen) { player?.pause(); updatePlayIcon(); return@setEventListener }; updatePlayIcon(); title.text = mediaInfo.optString("name", "Now playing"); if (resumeAt > 0) { player?.setTime(resumeAt); resumeAt = 0 }; showControls() }
                 MediaPlayer.Event.Paused -> updatePlayIcon()
                 MediaPlayer.Event.Buffering -> if (event.buffering < 100) { title.text = "${mediaInfo.optString("name", "Video")} · Buffering ${event.buffering.toInt()}%"; controls.visibility = View.VISIBLE } else title.text = mediaInfo.optString("name", "Now playing")
-                MediaPlayer.Event.EncounteredError -> { if (sourceSwitching || adaptSource(true)) return@setEventListener; emit("playbackError", json("message" to "This source could not be played. Choose another source from the sources panel.")); stopPlayback() }
-                MediaPlayer.Event.EndReached -> { if (sourceSwitching) return@setEventListener; saveProgress(true); val previous = JSONObject(mediaInfo.toString()); stopPlayback(false); emit("ended", previous) }
+                MediaPlayer.Event.EncounteredError -> { if (sourceSwitching || adaptSports() || adaptSource(true)) return@setEventListener; emit("playbackError", json("message" to "This source could not be played. Choose another source from the sources panel.")); stopPlayback() }
+                MediaPlayer.Event.EndReached -> { if (sourceSwitching || adaptSports()) return@setEventListener; saveProgress(true); val previous = JSONObject(mediaInfo.toString()); stopPlayback(false); emit("ended", previous) }
             }
         }
-        sourceSwitching = false; lastClockTime = -1; playbackBegan = SystemClock.elapsedRealtime(); lastClockAdvance = playbackBegan
+        sourceSwitching = false; lastSportsFrames = 0; lastClockTime = -1; playbackBegan = SystemClock.elapsedRealtime(); lastClockAdvance = playbackBegan
         playerOpen = true; mini = false
         videoFrame.visibility = View.VISIBLE
         setMini(false)
@@ -323,13 +339,14 @@ class MainActivity : Activity() {
     private fun progressKey(): String = mediaInfo.optString("key").ifBlank { mediaInfo.optJSONObject("meta")?.optString("id").orEmpty() + ":${mediaInfo.optInt("season")}:${mediaInfo.optInt("episode")}" }.ifBlank { mediaInfo.optString("url") }
     private fun saveProgress(finished: Boolean = false) {
         val p = player ?: return
-        if (mediaInfo.optBoolean("cast") || !playerOpen || p.length <= 0 || p.time < 0) return
+        if (mediaInfo.optBoolean("cast") || mediaInfo.optBoolean("live") || !playerOpen || p.length <= 0 || p.time < 0) return
         lastSaved = System.currentTimeMillis()
         val record = JSONObject(mediaInfo.toString()).put("time", if (finished) p.length else p.time).put("length", p.length).put("fraction", if (finished) 1.0 else p.time.toDouble() / p.length).put("updated", lastSaved)
         app.store.update("progress", progressKey(), record)
     }
     private fun stopPlayback(save: Boolean = true) {
         generation.incrementAndGet()
+        sportsRelay?.close(); sportsRelay = null
         finishScan(); dismissLeaveDialog()
         if (save && !(sourceSwitching && (player?.time ?: 0) <= 0)) saveProgress()
         val job = mediaInfo.optString("jobId")
@@ -408,7 +425,7 @@ class MainActivity : Activity() {
         return super.dispatchKeyEvent(event)
     }
     private fun emit(name: String, value: Any) = runOnUiThread { web.evaluateJavascript("window.onNative&&window.onNative(${JSONObject.quote(name)},${value})", null) }
-    private fun state() = json("favorites" to app.store.objectAt("favorites"), "episodeSaves" to app.store.objectAt("episodeSaves"), "seen" to app.store.objectAt("seen"), "progress" to app.store.objectAt("progress"), "playlists" to app.store.arrayAt("playlists"), "carousels" to app.store.arrayAt("carousels"), "transfers" to app.transfers.list(), "settings" to app.store.settings(), "freeSpace" to app.transfers.directory.usableSpace, "tvActive" to tvVisible, "version" to BuildConfig.VERSION_NAME, "device" to "${Build.MANUFACTURER} ${Build.MODEL}", "abis" to JSONArray(Build.SUPPORTED_ABIS.toList()))
+    private fun state() = json("favorites" to app.store.objectAt("favorites"), "episodeSaves" to app.store.objectAt("episodeSaves"), "seen" to app.store.objectAt("seen"), "progress" to app.store.objectAt("progress"), "playlists" to app.store.arrayAt("playlists"), "carousels" to app.store.arrayAt("carousels"), "transfers" to app.transfers.list(), "settings" to app.store.settings(), "sportsPreferences" to app.store.objectAt("sportsPreferences"), "freeSpace" to app.transfers.directory.usableSpace, "tvActive" to tvVisible, "version" to BuildConfig.VERSION_NAME, "device" to "${Build.MANUFACTURER} ${Build.MODEL}", "abis" to JSONArray(Build.SUPPORTED_ABIS.toList()))
     inner class Bridge {
         @JavascriptInterface fun request(id: String, method: String, input: String) {
             if (input.length > 1_000_000 || id.length > 100) return
@@ -427,8 +444,44 @@ class MainActivity : Activity() {
     private fun checkStreamHealth(p: MediaPlayer) {
         val now = SystemClock.elapsedRealtime()
         if (!wantsToPlay || scanSpeed != 0 || dragging || leaveDialog?.isShowing == true || sourceSwitching) { lastClockAdvance = now; return }
-        if (p.time < lastClockTime || p.time > lastClockTime + 100) { lastClockTime = p.time; lastClockAdvance = now }
-        if (now - playbackBegan > 20_000 && now - lastClockAdvance > 12_000) adaptSource(false)
+        if (mediaInfo.has("sports")) {
+            p.media?.let { media ->
+                val frames = media.stats?.displayedPictures ?: 0
+                if (frames != lastSportsFrames) { lastSportsFrames = frames; lastClockAdvance = now }
+                media.release()
+            }
+        } else if (p.time < lastClockTime || p.time > lastClockTime + 100) { lastClockTime = p.time; lastClockAdvance = now }
+        if (now - playbackBegan > 20_000 && now - lastClockAdvance > 12_000) { if (!adaptSports()) adaptSource(false) }
+    }
+    private fun sportsInfo(result: JSONObject, automatic: Boolean = result.optBoolean("automatic")): JSONObject {
+        val event = result.optJSONObject("event")
+        return json("url" to result.getString("url"), "name" to result.getString("name"), "key" to "sports:${event?.optString("id") ?: result.getJSONObject("channel").getString("id")}", "live" to true,
+            "sports" to json("event" to event?.optString("id"), "channel" to result.getJSONObject("channel").getString("id"), "automatic" to automatic, "relay" to result.optBoolean("relay"), "agent" to result.optString("agent"), "referrer" to result.optString("referrer")))
+    }
+    private fun adaptSports(): Boolean {
+        val sports = mediaInfo.optJSONObject("sports") ?: return false
+        if (!playerOpen || sourceSwitching || !tvVisible || !wantsToPlay || !sports.optBoolean("automatic") || sportsAttempts >= 3 || sports.optString("event").isBlank()) return false
+        val token = generation.get(); val context = JSONObject(sports.toString())
+        failedSportsChannels += sports.getString("channel"); val excluded = JSONArray(failedSportsChannels.toList())
+        sportsAttempts++; sourceSwitching = true; title.text = "Trying another match channel…"; controls.visibility = View.VISIBLE
+        emit("sourceAdjusting", json("message" to "This channel stopped. Checking another match feed…"))
+        app.io.execute {
+            try {
+                val next = app.sports.prepare(json("event" to context.getString("event"), "exclude" to excluded)) { generation.get() != token }
+                onMain {
+                    if (generation.get() == token && playerOpen && tvVisible) {
+                        val stayMini = mini; val resume = wantsToPlay
+                        adaptedStart = true; startPlayback(next.getString("url"), sportsInfo(next))
+                        if (stayMini) setMini(true)
+                        if (!resume) setPlaying(false)
+                        emit("sourceAdjusted", json("message" to "Switched to ${next.getJSONObject("channel").getString("name")}"))
+                    }
+                }
+            } catch (_: Exception) { runOnUiThread {
+                if (generation.get() == token) { sourceSwitching = false; emit("playbackError", json("message" to "No backup channel is playing this match right now. Open Sports to check alternatives.")); stopPlayback(false) }
+            } }
+        }
+        return true
     }
     private fun adaptSource(failed: Boolean): Boolean {
         if (!playerOpen || sourceSwitching || !tvVisible || !wantsToPlay || !mediaInfo.optBoolean("autoSource") || adaptAttempts >= 2) return false
@@ -553,7 +606,17 @@ class MainActivity : Activity() {
             }
             json("ok" to true)
         }
-        "playback" -> onMain { json("open" to (playerOpen || airplay?.mirroring == true), "mirroring" to (airplay?.mirroring == true), "cast" to (mediaInfo.optBoolean("cast") && playerOpen || airplay?.mirroring == true), "scanSpeed" to scanSpeed * scanDirection, "mini" to mini, "playing" to (wantsToPlay && player?.isPlaying == true), "time" to player?.time, "length" to player?.length, "seekable" to player?.isSeekable, "audioTracks" to JSONArray(player?.audioTracks?.map { json("id" to it.id, "name" to it.name) } ?: emptyList<JSONObject>()), "subtitles" to JSONArray(player?.spuTracks?.map { json("id" to it.id, "name" to it.name) } ?: emptyList<JSONObject>())) .put("name", if (airplay?.mirroring == true) "Cast from your phone" else mediaInfo.optString("name")) }
+        "playback" -> onMain { json("open" to (playerOpen || airplay?.mirroring == true), "mirroring" to (airplay?.mirroring == true), "cast" to (mediaInfo.optBoolean("cast") && playerOpen || airplay?.mirroring == true), "scanSpeed" to scanSpeed * scanDirection, "mini" to mini, "playing" to (wantsToPlay && player?.isPlaying == true), "live" to mediaInfo.optBoolean("live"), "time" to player?.time, "length" to player?.length, "seekable" to player?.isSeekable, "audioTracks" to JSONArray(player?.audioTracks?.map { json("id" to it.id, "name" to it.name) } ?: emptyList<JSONObject>()), "subtitles" to JSONArray(player?.spuTracks?.map { json("id" to it.id, "name" to it.name) } ?: emptyList<JSONObject>())) .put("name", if (airplay?.mirroring == true) "Cast from your phone" else mediaInfo.optString("name")) }
+        "sportsBoard" -> app.sports.board(args)
+        "sportsPreferences" -> app.sports.preferences(args)
+        "sportsChannels" -> app.sports.channels(args)
+        "sportsRefresh" -> app.sports.refresh()
+        "sportsPlay" -> {
+            val token = generation.incrementAndGet()
+            val result = app.sports.prepare(args) { generation.get() != token }
+            onMain { if (generation.get() == token && tvVisible) startPlayback(result.getString("url"), sportsInfo(result)) }
+            json("ok" to true, "channel" to result.getJSONObject("channel"))
+        }
         "browse" -> app.catalog.browse(args)
         "search" -> app.catalog.search(args)
         "detail" -> app.catalog.detail(args)
@@ -570,7 +633,7 @@ class MainActivity : Activity() {
         "file" -> app.transfers.chooseFile(args)
         "linkInfo" -> app.transfers.linkInfo(args.getString("url"))
         "playlist" -> importPlaylist(args)
-        "removePlaylist" -> { app.store.put("playlists", JSONArray(app.store.arrayAt("playlists").objects().filter { it.optString("id") != args.optString("id") })); state() }
+        "removePlaylist" -> { app.store.put("playlists", JSONArray(app.store.arrayAt("playlists").objects().filter { it.optString("id") != args.optString("id") })); app.sports.invalidate(); state() }
         "playJob" -> { val token = generation.incrementAndGet(); val result = app.transfers.stream(args.getString("id")); val info = args.optJSONObject("info") ?: result.getJSONObject("job"); info.put("jobId", args.getString("id")); info.put("url", result.getString("url")); runOnUiThread { if (generation.get() == token) startPlayback(result.getString("url"), info) }; json("ok" to true) }
         "play" -> { generation.incrementAndGet(); val url = args.getString("url"); require(Uri.parse(url).scheme in listOf("https", "http", "rtsp", "rtmp")); runOnUiThread { startPlayback(url, args) }; json("ok" to true) }
         "cancelPlay" -> { generation.incrementAndGet(); val job = app.transfers.get(args.optString("id")); if (job?.snapshot()?.optString("mode") == "stream") app.transfers.pause(job.id); json("ok" to true) }
@@ -635,18 +698,19 @@ class MainActivity : Activity() {
         val url = args.getString("url")
         val lines = app.catalog.text(url).lines()
         require(lines.any { it.startsWith("#EXTM3U") }) { "This address is not an M3U playlist." }
-        val channels = JSONArray(); var name = "Live channel"; var logo = ""; var group = ""
+        val channels = JSONArray(); var name = "Live channel"; var logo = ""; var group = ""; var guideId = ""
         lines.forEach { raw ->
             val line = raw.trim()
             if (line.startsWith("#EXTINF:")) {
+                guideId = Regex("tvg-id=\"([^\"]*)\"").find(line)?.groupValues?.get(1).orEmpty()
                 name = line.substringAfterLast(',').take(200)
                 logo = Regex("tvg-logo=\"([^\"]*)\"").find(line)?.groupValues?.get(1).orEmpty()
                 group = Regex("group-title=\"([^\"]*)\"").find(line)?.groupValues?.get(1).orEmpty()
-            } else if (line.startsWith("https://") || line.startsWith("http://") || line.startsWith("rtsp://")) channels.put(json("name" to name, "logo" to logo, "group" to group, "url" to line))
+            } else if (line.startsWith("https://") || line.startsWith("http://") || line.startsWith("rtsp://")) channels.put(json("name" to name, "logo" to logo, "group" to group, "guideId" to guideId, "url" to line))
         }
         require(channels.length() > 0) { "No channels were found in this playlist." }
-        val playlist = json("id" to java.util.UUID.randomUUID().toString(), "name" to args.optString("name", "Live TV"), "url" to url, "channels" to channels)
-        val items = app.store.arrayAt("playlists"); items.put(playlist); app.store.put("playlists", items)
+        val playlist = json("id" to java.util.UUID.randomUUID().toString(), "name" to args.optString("name", "Live TV"), "url" to url, "guide" to args.optString("guide").ifBlank { Regex("x-tvg-url=\"([^\"]*)\"").find(lines.first())?.groupValues?.get(1).orEmpty().substringBefore(',') }, "channels" to channels)
+        val items = app.store.arrayAt("playlists"); items.put(playlist); app.store.put("playlists", items); app.sports.invalidate()
         return state()
     }
     private fun quit() {
@@ -661,7 +725,7 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         synchronized(this) { remoteClosed = true; phoneRemote?.stop() }
         airplay?.close(); airplay = null
-        handler.removeCallbacksAndMessages(null); saveProgress(); playerOpen = false
+        handler.removeCallbacksAndMessages(null); sportsRelay?.close(); sportsRelay = null; saveProgress(); playerOpen = false
         dismissLeaveDialog(); pairingDialog?.dismiss()
         player?.stop()
         val id = mediaInfo.optString("jobId")

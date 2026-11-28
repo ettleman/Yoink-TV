@@ -13,6 +13,9 @@ class YoinkApp : Application() {
     val store by lazy { Store(this) }
     val catalog by lazy { Catalog(store) }
     val transfers by lazy { Transfers(this) }
+    private val liveSports by lazy { Sports(this) }
+    @Volatile internal var testSports: Sports? = null
+    val sports get() = testSports ?: liveSports
 }
 
 /** Small, atomic, private on-device state. Media stays outside the WebView. */

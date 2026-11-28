@@ -1,6 +1,22 @@
-# TV build verification — 0.5.0
+# TV build verification — 0.6.0
 
-## Catalogue buffering investigation
+## Sports and homepage
+
+Tested on 28 November 2026 on the physical TCL_32V5D-UK / Fire OS 14 / ARMv7. Home says **Watch anything.** on TV and the paired phone. Sports prioritises Premier League fixtures, with Live now/Today/Next 7 days and a persistent club picker. Team schedules include all competitions.
+
+Passed: 13 unit tests and Android lint; WebKit TV and phone regressions; Sports UI at 320×690, 390×844, 430×932 and 852×393, including four-tab containment, independent filter scrolling, action-button containment, team preference, cross-competition fixtures, channel drawer, refresh and cancellation.
+
+Eight native cases passed together: SportsTest (1), SourceRecoveryTest (1), PlayerUxTest (3), PhoneRemoteTest (2) and HomeQrTest (1). The generated sports fixture verified actual Select-to-play with native picture/audio, exact opponent/guide matching, rejection of another opponent, guide-ID quality normalization, XML declaration rejection, automatic backup while retaining mini-player state, no film-history pollution and cancellation without late playback. Existing movie-source recovery, six player controls and QR/pairing regressions passed. The final signed build repeated SportsTest successfully (9.493 seconds); a separate fresh PhoneMediaTest invocation passed all three download/casting/AirPlay cases (36.38 seconds).
+
+Real schedule requests on the TV returned 20 current clubs, three Premier League fixtures for the day and 30 Arsenal fixtures including the Champions League. Warm requests took about 0.7 seconds in this sample. The loaded directory contained 356 channel links and 1,437 relevant guide programmes. Two of the three daily fixtures had guide matches; one had none. This is a dated sample of guide coverage, not proof of live match coverage. One optional guide was unavailable, and the other guide remained usable.
+
+Video checks read bounded samples and do not download the complete programme. Public feed availability, programme accuracy, commentary languages and regional access vary. ESPN’s public schedule endpoints are undocumented. Coverage of most or every match is not promised.
+
+The first external HLS preview exposed a LibVLC adaptive-playlist assertion when a public feed jumped segment numbers. Supported HLS MPEG-TS feeds now use a loopback-only relay: 512 KiB RAM pipe, 16 KiB copy buffer, bounded playlist/segment reads, validated timing and redirects, no video disk writes. The relay resolves changing media URLs and ends failed input cleanly for native backup selection. Encrypted, separate-track, fragmented-MP4 and byte-range HLS are excluded from this path. Two playlist unit tests cover URL resolution, sequence gaps, malformed/zero/nonfinite timing and protected input. A new native HlsRelayTest maintained decoded picture/audio for 12 seconds through deliberately jumping sequence numbers without creating video files; SportsTest passed alongside it.
+
+The same external ESPN HLS feed then played on the final build through the relay for a 30-second sample, with visible video, advancing playback time and a Spanish audio track, without the earlier abort. This was a channel preview before kickoff, not verification that the scheduled football match subsequently aired.
+
+## Previous catalogue buffering investigation (0.5.0)
 
 Measured on the physical TCL on 27 November 2026. The active catalogue episode was approximately 3.79 GB / 62.55 minutes (about 8.1 Mb/s average). Its sparse source supplied only 1.4–2.9 Mb/s during the sample; no fixed buffer can sustain that deficit. The previous 32 MiB implementation also removed/re-added the active torrent at every window boundary, discarding connected peers and waiting for deletion before fetching more.
 

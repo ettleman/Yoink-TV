@@ -8,7 +8,8 @@ Tested on the TCL_32V5D-UK running Fire OS 14 (Android API 34, ARMv7 apps). Andr
 
 ## Included
 
-- Glass Home, Explore and Library screens with remote focus navigation and matching house, compass and bookmark icons.
+- Glass Home, Explore, Sports and Library screens with remote focus navigation and matching house, compass and bookmark icons.
+- Premier League Sports: Live now, Today and Next 7 days, with a remembered club picker for its fixtures across all competitions. Guide-matched channels are checked before Watch; unavailable automatic feeds can switch to a checked alternative. The paired phone has the same schedule and team controls.
 - Movie and TV search, genre/year/sort filters, metadata, saved titles, episode saves, watched markers and continue watching.
 - Full-page season/episode cards, release countdowns, automatic source ranking, and a right-hand panel for alternative sources.
 - On-device DHT/torrent streaming with two overlapping 32 MiB windows: the next fills while the current window remains playable. Container probes have a separate bounded allowance within each window. Typical disk limit is 72 MiB, at most 128 MiB for unusually large torrent pieces; stopping clears it. Keep at least 140 MiB free. No full media file is retained.
@@ -54,6 +55,16 @@ Play/Pause works in either player size. With player controls hidden, Left/Right 
 
 Movie details select Play automatically. Series select Continue or the next unwatched episode; search/filter results select their first title. Back restores the catalogue card and scroll position. Dialogs focus the current choice or primary action; closing them restores the opener. The next released episode autoplays by default, including across seasons. Future episodes are not skipped; the preference remains in Settings.
 
+## Sports
+
+Open **Sports** for Premier League fixtures. **Choose a team** remembers your club and includes its domestic cup and European fixtures. Times follow the device’s time zone; unconfirmed kickoffs are labelled. Select Watch for a live match or within 30 minutes of kickoff. Future fixtures offer channel previews, clearly identified as previews.
+
+Schedules and club crests come from ESPN’s public endpoints. These endpoints are undocumented and may change. Community M3U collections and XMLTV programme guides supply channel listings; no account or schedule API key is required. Matching requires both clubs and the scheduled programme time, excluding replays/highlights. Channel names alone never confirm coverage. Other channels remain available for manual checks, labelled **programme unconfirmed**. Imported sports playlists can include an optional XMLTV guide URL.
+
+Watch checks a small bounded sample of actual video and validates segment timing before opening the native player. Supported HLS MPEG-TS channels pass through a 512 KiB RAM pipe, which avoids the video engine’s adaptive-playlist crash when public feeds jump segment numbers. Playlist refreshes resolve changing media URLs; stalled input ends cleanly for backup switching. Encrypted HLS, separate-track/fragmented-MP4 HLS and byte-range HLS are currently excluded from automatic checks. Automatic playback can try up to three guide-matched backups after a failure; selecting a particular channel respects that choice. Live sports do not alter film/episode watch progress. No complete sports video is saved; schedule/playlist metadata on disk is capped at 12 MiB.
+
+Public feeds, guides, regional restrictions and languages vary. A working video sample or programme listing does not guarantee that a particular match will remain available, and this does not provide guaranteed coverage of most or every match. The channel panel shows unavailable sources and offers Refresh.
+
 ## Build
 
 Install JDK 17 or 21, Android command-line tools and platform 36/build tools. Set `ANDROID_HOME`. Runtime target is API 34; VLC requires compile SDK 36.
@@ -75,11 +86,13 @@ Set `YOINK_TV_ABIS=armeabi-v7a` for the smaller TCL installer; leave it unset fo
 
 `PhoneRemoteTest` checks authorization, foreign-origin/unsupported-action rejection, disabled downloads, private-file isolation, HTTP-driven native play/pause/seek/stop, QR decoding from the real TV screen, and legacy-file removal without losing library data.
 
-Supply generated test media using `YOINK_TV_FIXTURE_HOST=<LAN-IP> node scripts/serve-large-fixture.mjs <clip.mp4>`, then pass its `/fixture.torrent` and `/video.mp4` as `fixtureUrl` and `sourceUrl`. For phone/native playback tests use `/clip.mp4` as `sourceUrl`. Set `YOINK_TV_TEST_BUILD_TYPE=release` to instrument a signed release. Private LAN web-seed access is enabled in instrumentation only; production retains libtorrent's SSRF protection.
+Supply generated test media using `YOINK_TV_FIXTURE_HOST=<LAN-IP> node scripts/serve-large-fixture.mjs <clip.mp4>`, then pass its `/fixture.torrent` and `/video.mp4` as `fixtureUrl` and `sourceUrl`. For `SportsTest` use `/clip.mp4` as `sourceUrl`. `PhoneMediaTest` needs `/video.mp4` for its virtual large-file range comparisons and uses `/clip.mp4` internally for casting. Set `YOINK_TV_TEST_BUILD_TYPE=release` to instrument a signed release. Private LAN web-seed access is enabled in instrumentation only; production retains libtorrent's SSRF protection.
 
 For phone layout and interaction checks, run `npm install` in `scripts`, `npx playwright install webkit`, and `npm run check-phone-remote`. It uses generated catalogue fixtures and checks 320/390/430-pixel portrait layouts and 852-pixel landscape, search, TV play/transport, future episodes, source panels, pairing persistence and horizontal containment. Test artifacts default to `/tmp/yoink-phone-remote-tests`.
 
 Run `npm run check-tv-navigation` in `scripts` for the desktop TV WebView layout and keypad fixture tests, including autoplay across seasons, cancellation, and returning Home fully to the top so the complete logo is visible.
+
+`npm run check-sports` checks TV Watch focus, team selection across competitions, remembered preferences, sources, cancellation, recovery and all four phone sizes. `SportsMatchTest` checks club aliases, replay/time rejection and date parsing. `HlsPlaylistTest` checks playlist timing and sequence gaps; `HlsRelayTest` plays generated HLS with sequence jumps through native picture/audio without writing video to disk. `node scripts/serve-sports-hls.mjs <generated-HLS-directory>` supplies its `hlsFixtureUrl` at `/master.m3u8`. `SportsTest` exercises generated schedule/guide data and actual native video/audio, backup switching, mini-player preservation and cancellation on the physical TV. Pass `/clip.mp4` (the small generated clip) as its `sourceUrl`, never the virtual 8 GiB `/video.mp4`.
 
 See [VALIDATION.md](VALIDATION.md) for results and limits.
 

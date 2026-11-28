@@ -9,7 +9,7 @@ const series={id:'tt0000001',type:'series',name:'TV navigation fixture',descript
 const items=[movie,...Array.from({length:24},(_,i)=>({...movie,id:`tt${1000+i}`,name:`Film ${i+1}`}))];
 const state={favorites:{[movie.id]:movie},episodeSaves:{},seen:{'tt0000001:1:1':{seen:true}},progress:{},transfers:[],settings:{autoplay:true},playlists:[],carousels:[]};
 const plays=[];let delayDetail=0,delayAdd=0,cancellations=0,delayBrowse=0;
-const server=http.createServer(async(req,res)=>{const path=req.url==='/'?'index.html':req.url.slice(1);if(!['index.html','style.css','app.js'].includes(path)){res.writeHead(404);res.end();return;}res.setHeader('Content-Type',path.endsWith('.html')?'text/html':path.endsWith('.css')?'text/css':'application/javascript');res.end(await fs.readFile(`${assets}/${path}`));});
+const server=http.createServer(async(req,res)=>{const path=req.url==='/'?'index.html':req.url.slice(1);if(!['index.html','style.css','app.js','sports.js'].includes(path)){res.writeHead(404);res.end();return;}res.setHeader('Content-Type',path.endsWith('.html')?'text/html':path.endsWith('.css')?'text/css':'application/javascript');res.end(await fs.readFile(`${assets}/${path}`));});
 await new Promise(r=>server.listen(8890,'127.0.0.1',r));
 const browser=await webkit.launch({headless:true});
 const page=await browser.newPage({viewport:{width:960,height:540}});const errors=[];page.on('pageerror',e=>errors.push(e.message));

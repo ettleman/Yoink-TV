@@ -62,7 +62,7 @@ class PhoneRemote(private val app: YoinkApp, val address: String, port: Int = 87
             finally { slots.release() }
         }
         if (session.method != Method.GET && session.method != Method.HEAD) return reply(Response.Status.METHOD_NOT_ALLOWED, "GET required")
-        val asset = when (session.uri) { "/", "/index.html" -> "remote.html"; "/app.js" -> "app.js"; "/style.css" -> "style.css"; else -> return reply(Response.Status.NOT_FOUND, "Unavailable") }
+        val asset = when (session.uri) { "/", "/index.html" -> "remote.html"; "/app.js" -> "app.js"; "/sports.js" -> "sports.js"; "/style.css" -> "style.css"; else -> return reply(Response.Status.NOT_FOUND, "Unavailable") }
         val mime = when { asset.endsWith(".js") -> "application/javascript"; asset.endsWith(".css") -> "text/css"; else -> "text/html" }
         val bytes = app.assets.open(asset).use { it.readBytes() }
         return secure(newFixedLengthResponse(Response.Status.OK, mime, if (session.method == Method.HEAD) java.io.ByteArrayInputStream(ByteArray(0)) else bytes.inputStream(), bytes.size.toLong()))
@@ -80,7 +80,7 @@ class PhoneRemote(private val app: YoinkApp, val address: String, port: Int = 87
         it.addHeader("Content-Security-Policy", "default-src 'self'; img-src https: data: blob:; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'")
     }
     companion object {
-        val ALLOWED = setOf("castBegin", "castNext", "castStop", "phoneDownload", "phoneDownloads", "cancelDownload", "castInfo", "rotateCast", "state", "playback", "browse", "search", "detail", "sources", "favorite", "episodeFavorite", "seen", "add", "resume", "remove", "file", "linkInfo", "playJob", "play", "cancelPlay", "maximize", "stop", "control")
+        val ALLOWED = setOf("sportsBoard", "sportsChannels", "sportsPlay", "sportsPreferences", "sportsRefresh", "castBegin", "castNext", "castStop", "phoneDownload", "phoneDownloads", "cancelDownload", "castInfo", "rotateCast", "state", "playback", "browse", "search", "detail", "sources", "favorite", "episodeFavorite", "seen", "add", "resume", "remove", "file", "linkInfo", "playJob", "play", "cancelPlay", "maximize", "stop", "control")
         fun localAddress(context: Context): String? {
             val network = context.getSystemService(ConnectivityManager::class.java)
             return network.activeNetwork?.let { network.getLinkProperties(it) }?.linkAddresses?.map { it.address }?.firstOrNull { it is Inet4Address && it.isSiteLocalAddress && !it.isLoopbackAddress }?.hostAddress

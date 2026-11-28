@@ -36,7 +36,7 @@ const server=http.createServer(async(req,res)=>{try{
  if(req.url==='/cast/photo'){let bytes=0;for await(const c of req)bytes+=c.length;assert(bytes>0&&bytes<4*1024*1024);photoCasts++;playback={...playback,open:true,cast:true,mirroring:true,name:'Cast from your phone'};res.setHeader('Content-Type','application/json');res.end('{"ok":true}');return;}
  if(req.url==='/download/test/ticket/fixture.mp4'){res.setHeader('Content-Type','video/mp4');res.setHeader('Content-Disposition','attachment; filename="fixture.mp4"');res.end(Buffer.from('0000ftypfixture!!'));return;}
  const path=req.url==='/'?'remote.html':req.url.slice(1);
- if(!['remote.html','style.css','app.js'].includes(path)){res.writeHead(404);res.end();return;}
+ if(!['remote.html','style.css','app.js','sports.js'].includes(path)){res.writeHead(404);res.end();return;}
  res.setHeader('Content-Type',path.endsWith('.html')?'text/html':path.endsWith('.css')?'text/css':'application/javascript');res.end(await fs.readFile(`${assets}/${path}`));
  }catch(e){res.writeHead(500);res.end(e.message);}});
 await new Promise(r=>server.listen(8889,'127.0.0.1',r));

@@ -2,6 +2,7 @@
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons = {
+  sports:'<circle cx="12" cy="12" r="9"/><path d="m12 7 4.8 3.5-1.8 5.7H9L7.2 10.5ZM12 3v4m8.5 2.2-3.7 1.3m.5 8.8L15 16.2M6.7 19.3 9 16.2M3.5 9.2l3.7 1.3"/>',
   home:'<path d="m3 10 9-7 9 7v11h-6v-7H9v7H3Z"/>',
   explore:'<circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5Z"/>',
   library:'<path d="M6 3h12v19l-6-4-6 4Z"/>',
@@ -42,7 +43,7 @@ const api = (method, args = {}) => {
 };
 async function remoteRequest(method, args) {
   if (!remoteKey) throw Error('Scan the QR code in Yoink on your TV to connect.');
-  const controller = new AbortController(); const timeout = setTimeout(() => controller.abort(), method === 'playJob' ? 150000 : 45000);
+  const controller = new AbortController(); const timeout = setTimeout(() => controller.abort(), method === 'playJob' ? 150000 : ['sportsPlay','sportsRefresh'].includes(method) ? 90000 : 45000);
   try {
     const compact = {...args}; if (compact.meta) { compact.meta = {...compact.meta}; delete compact.meta.videos; }
     const response = await fetch('/api', {method:'POST', headers:{'Content-Type':'application/json','X-Yoink-Key':remoteKey}, body:JSON.stringify({method,args:compact}), signal:controller.signal});
@@ -107,13 +108,14 @@ function rememberFocus() {
 function focusFirst(scope = main) {
   if(isRemote)return;
   requestAnimationFrame(()=>{
-    const preferred=scope.querySelector('[data-initial-focus]')||scope.querySelector('.menu-item.active')||scope.querySelector('.source .primary')||scope.querySelector('input,select')||scope.querySelector('.primary');
+    const preferred=scope.querySelector('[data-initial-focus]')||scope.querySelector('.menu-item.active')||scope.querySelector('.source .primary')||scope.querySelector('.sports-channel .primary')||scope.querySelector('input,select')||scope.querySelector('.primary');
     focusElement(preferred&&!preferred.disabled?preferred:focusables(scope)[0]);
   });
 }
 function defaultPageFocus() {
   if(page==='detail')return main.querySelector('[data-key="detail-play"]')||main.querySelector('.resume-banner .primary')||main.querySelector('.episode-play[data-next]:not(:disabled)')||main.querySelector('.episode-play:not(:disabled)')||main.querySelector('#seasonTabs .active');
   if(page==='home')return main.querySelector('.rail .poster')||main.querySelector('#homeSearch');
+  if(page==='sports')return main.querySelector('.sports-watch:not(:disabled)')||main.querySelector('#sports-upcoming')||main.querySelector('#sportsTeam');
   if(page==='explore'||page==='library')return main.querySelector('.grid .poster')||main.querySelector('.channel')||main.querySelector('input[type=search]');
   return null;
 }
@@ -152,7 +154,7 @@ function headerState() {
   document.querySelectorAll('[data-tab]').forEach(el => { el.classList.toggle('active', el.dataset.tab === page || (page === 'detail' && el.dataset.tab === detailReturn)); el.setAttribute('aria-current', el.classList.contains('active') ? 'page' : 'false'); });
   $('#nowPlaying').hidden = playerMode === 'closed';
 }
-for (const tab of ['home','explore','library']) { const el = $(`[data-tab="${tab}"]`); el.innerHTML = icon(tab) + tab[0].toUpperCase() + tab.slice(1); el.onclick = () => guard(() => navigate(tab)); }
+for (const tab of ['home','explore','sports','library']) { const el = $(`[data-tab="${tab}"]`); el.innerHTML = icon(tab) + '<span>'+tab[0].toUpperCase()+tab.slice(1)+'</span>'; el.onclick = () => guard(() => navigate(tab)); }
 if($('#homeRemoteQr')){const qr=$('#homeRemoteQr');$('#homeRemoteQrPlaceholder').innerHTML=icon('phone');qr.onclick=()=>guard(()=>api('phoneRemote'));qr.onfocus=()=>{qr.setAttribute('aria-expanded','true');if(page==='home')main.scrollTop=0;};qr.onblur=()=>qr.setAttribute('aria-expanded','false');}
 $('#phoneButton').innerHTML = icon('phone'); $('#phoneButton').onclick = () => guard(() => api('phoneRemote'));
 $('#settingsButton').innerHTML = icon('settings'); $('#settingsButton').onclick = () => guard(() => navigate('settings'));
@@ -170,6 +172,7 @@ async function navigate(next, options = {}) {
       case 'home': await home(v); break;
       case 'explore': await explore(v); break;
       case 'library': library(); break;
+      case 'sports': await sports(v); break;
       case 'buffer': bufferPage(); break;
       case 'settings': settings(); break;
       case 'detail': await detail(v); break;
@@ -190,7 +193,7 @@ document.addEventListener('keydown', event => {
 });
 async function home(version) {
   const watching = Object.values(state.progress).filter(p => p.meta?.id && p.fraction > .01 && p.fraction < .97).sort((a,b) => b.updated - a.updated);
-  main.innerHTML = `<section class="home-hero"><div class="brand">${logo}<span>Yoink</span></div><p class="muted">${isRemote?'Find something. Play it on your TV.':'A link to stream. A title to watch.'}</p>${searchField('homeSearch','Paste a link, or find a film or TV show…')}<div class="actions">${button("Can't pick a film?", () => spin(), '', 'spark')}${button('Spin the wheel', () => spin(), 'rainbow')}</div></section>`;
+  main.innerHTML = `<section class="home-hero"><div class="brand">${logo}<span>Yoink</span></div><p class="muted">Watch anything.</p>${searchField('homeSearch','Paste a link, or find a film or TV show…')}<div class="actions">${button("Can't pick a film?", () => spin(), '', 'spark')}${button('Spin the wheel', () => spin(), 'rainbow')}</div></section>`;
   if (watching.length) main.insertAdjacentHTML('beforeend', `<div class="section-head"><h2>Continue watching</h2>${button('View all', () => {libraryView='watch';navigate('library');},'soft')}</div><div class="rail">${watching.slice(0,8).map(p => poster(p.meta,true,p)).join('')}</div>`);
   else main.insertAdjacentHTML('beforeend', `<div class="section-head"><h2>Make yourself at home</h2><span class="muted small">Everything runs on this TV</span></div><div class="actions">${button('Discover something new', () => navigate('explore'), '', 'explore')}${button('Open a link', () => openLink(), '', 'link')}${isRemote?'':button('Add live TV', () => addPlaylist(), '', 'tv')}</div>`);
   const result = await api('browse', {type:'movie'}).catch(() => ({items:[]}));
@@ -222,7 +225,7 @@ async function moreCatalog(skip) {
   grid.insertAdjacentHTML('beforeend',items.map(m=>poster(m)).join(''));
   const endButton = $('#catalogResults>button'); const replacement = document.createElement('div'); replacement.innerHTML=button('Load more',()=>moreCatalog(skip+result.items.length),'soft'); endButton.replaceWith(replacement.firstChild);if(!isRemote)focusElement([...grid.querySelectorAll('.poster')].find(el=>el.dataset.key===`title-${items[0].id}`));
 }
-function chooser(title, options, selected, onPick) { showModal(`<h2>${esc(title)}</h2>${options.map(([value,label])=>button(label,()=>{closeModal();onPick(value);},`menu-item ${value===selected?'active':''}`)).join('')}${button('Close',closeModal,'soft')}`); }
+function chooser(title, options, selected, onPick) { showModal(`<h2>${esc(title)}</h2>${options.map(([value,label])=>button(label,()=>{closeModal();return onPick(value);},`menu-item ${value===selected?'active':''}`)).join('')}${button('Close',closeModal,'soft')}`); }
 function genrePicker() { chooser('Genre',[['','All genres'],...genres.map(g=>[g,g])],browseFilter.genre,value=>{browseFilter.genre=value;navigate('explore');}); }
 function orderPicker() { chooser('Sort by',[['','Popular'],['rating','IMDb rating'],['newest','Newest first'],['title','Title A–Z']],browseFilter.order,value=>{browseFilter.order=value;navigate('explore');}); }
 function yearPicker() { const year=new Date().getFullYear(); chooser('Year',[[0,'Any year'],...Array.from({length:70},(_,i)=>[year-i,String(year-i)])],browseFilter.year,value=>{browseFilter.year=value;navigate('explore');}); }
@@ -315,7 +318,7 @@ async function openSources(m,v=null,refresh=false) {
     focusFirst($('#drawer'));
   } catch(error) { if(version===sourceVersion) {$('#drawer').innerHTML=`<h2>Sources unavailable</h2><p class="error">${esc(error.message)}</p>${button('Try again',()=>openSources(m,v))}${button('Close',closeDrawer)}`;focusFirst($('#drawer'));} }
 }
-function closeDrawer() { if($('#drawer').hidden)return;sourceVersion++;$('#drawer').hidden=true;drawerContext=null;if($('#modal').hidden)$('#shade').hidden=true;restoreOverlayFocus(); }
+function closeDrawer() { if(typeof sportsDrawer!=='undefined')sportsDrawer=null; if($('#drawer').hidden)return;sourceVersion++;$('#drawer').hidden=true;drawerContext=null;if($('#modal').hidden)$('#shade').hidden=true;restoreOverlayFocus(); }
 function showModal(html, preserve=false) { if(!preserve||$('#modal').hidden)focusedBeforeOverlay=document.activeElement;$('#modal').innerHTML=html;$('#modal').hidden=false;$('#shade').hidden=false;updateBars($('#modal'));if(!preserve)focusFirst($('#modal')); }
 function closeModal() { if($('#modal').hidden)return;$('#modal').hidden=true;if($('#drawer').hidden)$('#shade').hidden=true;restoreOverlayFocus(); }
 function closeOverlays() { closeModal();closeDrawer(); }
@@ -373,7 +376,7 @@ function linkChoices(url,name,info=null) {
   },'primary','play')}${button('Cancel',closeModal)}</div>`);
 }
 function addPlaylist(url='') {
-  showModal(`<h2>Add live TV</h2><p>Enter your M3U playlist address. Channels will appear in Library.</p><label for="playlistName">Name</label><input id="playlistName" value="Live TV"><label for="playlistURL">Playlist address</label><input id="playlistURL" type="url" placeholder="https://…/playlist.m3u" value="${esc(url)}"><div class="actions">${button('Add playlist',async()=>{const name=$('#playlistName').value,url=$('#playlistURL').value;showModal(`<h2>Adding channels</h2>${loading('Reading your playlist…')}`);state=await api('playlist',{url,name});closeModal();libraryType='live';await navigate('library');},'primary')}${button('Cancel',closeModal)}</div>`);
+  showModal(`<h2>Add live TV</h2><p>Enter your M3U playlist address. Channels will appear in Library.</p><label for="playlistName">Name</label><input id="playlistName" value="Live TV"><label for="playlistURL">Playlist address</label><input id="playlistURL" type="url" placeholder="https://…/playlist.m3u" value="${esc(url)}"><label>TV guide URL (optional)<input id="playlistGuide" type="url" placeholder="https://…/guide.xml"></label><div class="actions">${button('Add playlist',async()=>{const name=$('#playlistName').value,url=$('#playlistURL').value,guide=$('#playlistGuide').value.trim();showModal(`<h2>Adding channels</h2>${loading('Reading your playlist…')}`);state=await api('playlist',{url,name,guide});closeModal();libraryType='live';await navigate('library');},'primary')}${button('Cancel',closeModal)}</div>`);
 }
 function confirmRemovePlaylist(playlist) { showModal(`<h2>Remove ${esc(playlist.name)}?</h2><p>The playlist and its channels will be removed from this TV.</p><div class="actions">${button('Keep',closeModal)}${button('Remove',async()=>{state=await api('removePlaylist',{id:playlist.id});closeModal();library();renderDone();},'danger')}</div>`); }
 async function spin() {
@@ -426,13 +429,13 @@ window.onNative=(name,data)=>guard(async()=>{
   if(name==='sourceAdjusting'||name==='sourceAdjusted')return toast(data.message);
   if(name==='back')return back();
   if(name==='navigate')return navigate(data.page);
-  if(name==='menu'){const episode=document.activeElement.closest?.('.episode');if(episode)return episode.querySelector('.episode-footer button').click();return navigate('settings');}
+  if(name==='menu'){const match=document.activeElement.closest?.('.sports-match');if(match)return sportsChannels(match.dataset.event);const episode=document.activeElement.closest?.('.episode');if(episode)return episode.querySelector('.episode-footer button').click();return navigate('settings');}
   if(name==='link')return openLink(data.url);
   if(name==='playerMode'){playerMode=data.mode;headerState();if(data.mode!=='full')focusPage({focus:playbackReturnFocus,restore:true});return;}
   if(name==='stopped'){sourceVersion++;const pending=preparing?.id;preparing=null;if(pending)await api('cancelPlay',{id:pending});closeOverlays();focusPage({focus:playbackReturnFocus,restore:true});return;}
   if(name==='playing'){playerMode='full';preparing=null;closeModal();headerState();if(page==='detail'&&meta?.id===data.meta?.id&&data.meta?.type==='series'){await sync();if(selectedSeason!==data.season)changeSeason(data.season);else{episodeGrid();updateBars();}}return;}
   if(name==='playbackError'){preparing=null;closeModal();toast(data.message);return;}
-  if(name==='sources'){const m=data.meta;if(!m?.id)return toast('Sources are available for films and TV episodes.');return openSources(m,data.episode?data:null);}
+  if(name==='sources'){if(data.sports)return sportsChannels(data.sports.event||'');const m=data.meta;if(!m?.id)return toast('Sources are available for films and TV episodes.');return openSources(m,data.episode?data:null);}
   if(name==='ended'&&data.meta?.type==='series'){
     const token=++sourceVersion;await sync();if(state.settings.autoplay===false)return;
     const m=normalize(await api('detail',{id:data.meta.id,type:'series'}));
@@ -457,9 +460,9 @@ async function updateRemotePlayer() {
   document.body.classList.toggle('has-player', !!p.open);
   $('#remoteTitle').textContent=p.name||'Playing on your TV';
   $('#remoteRotate').hidden=!p.cast;
-  $('#remoteSeek').hidden=!!p.mirroring; $('.remote-transport').hidden=!!p.mirroring;
+  $('#remoteSeek').hidden=!!p.mirroring||(p.live&&!p.seekable); $('.remote-transport').hidden=!!p.mirroring;
   $('#remoteToggle').textContent=p.playing?'Pause':'Play';
-  $('#remoteTime').textContent=`${time(p.time||0)} / ${time(p.length||0)}`;
+  $('#remoteTime').textContent=p.live?'LIVE':`${time(p.time||0)} / ${time(p.length||0)}`;
   const seek=$('#remoteSeek'); seek.disabled=!p.seekable; if(document.activeElement!==seek)seek.value=p.length?Math.round(p.time/p.length*1000):0;
 }
 if(isRemote){

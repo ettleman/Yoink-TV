@@ -1,0 +1,41 @@
+package app.yoink.tv
+
+import java.text.Normalizer
+import java.time.OffsetDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+/** Match identity is based on both clubs and kickoff time, never on a league/channel name alone. */
+object SportsMatch {
+    fun normal(value: String) = Normalizer.normalize(value, Normalizer.Form.NFD).replace(Regex("\\p{M}"), "")
+        .lowercase(Locale.ROOT).replace("&", " and ").replace(Regex("[^a-z0-9]+"), " ").trim().replace(Regex("\\s+"), " ")
+    private val aliases = mapOf(
+        "manchester united" to listOf("manchester utd", "man united", "man utd", "manchester u"),
+        "manchester city" to listOf("man city"), "tottenham hotspur" to listOf("tottenham", "spurs"),
+        "brighton and hove albion" to listOf("brighton", "brighton hove albion"),
+        "afc bournemouth" to listOf("bournemouth"), "nottingham forest" to listOf("nott m forest", "nottm forest", "nott forest", "nottingham"),
+        "newcastle united" to listOf("newcastle"), "leeds united" to listOf("leeds"),
+        "ipswich town" to listOf("ipswich"), "hull city" to listOf("hull"), "coventry city" to listOf("coventry"),
+        "wolverhampton wanderers" to listOf("wolves", "wolverhampton"), "west ham united" to listOf("west ham"),
+        "crystal palace" to listOf("crystal palace"), "borussia dortmund" to listOf("dortmund"),
+        "sporting cp" to listOf("sporting lisbon", "sporting lisboa"))
+    fun names(team: String, extra: List<String> = emptyList()): List<String> {
+        val canonical = normal(team).removeSuffix(" fc").removePrefix("fc ")
+        return (listOf(canonical) + aliases[canonical].orEmpty() + extra.map(::normal))
+            .filter { it.length >= 4 && it !in setOf("united", "city", "town", "football", "albion") }.distinct()
+    }
+    fun mentions(text: String, names: List<String>) = names.any { (" ${normal(text)} ").contains(" $it ") }
+    fun programmeMatches(text: String, home: List<String>, away: List<String>, kickoff: Long, start: Long, stop: Long): Boolean {
+        if (stop <= start || kickoff < start - 30 * 60_000 || kickoff > stop || start < kickoff - 3 * 60 * 60_000 || start > kickoff + 30 * 60_000) return false
+        val normalized = normal(text)
+        if (Regex("\\b(replay|re run|repeat|highlights|resumen|repeticion|classics|clasicos|retro)\\b").containsMatchIn(normalized)) return false
+        val padded = " $normalized "
+        return home.any { padded.contains(" $it ") } && away.any { padded.contains(" $it ") }
+    }
+    fun eventTime(value: String): Long = runCatching { OffsetDateTime.parse(value).toInstant().toEpochMilli() }.getOrDefault(0)
+    fun xmlTime(value: String): Long = runCatching {
+        val compact = value.trim().replace(" ", "")
+        OffsetDateTime.parse(if (compact.length == 14) compact + "+0000" else compact,
+            DateTimeFormatter.ofPattern("yyyyMMddHHmmssZ")).toInstant().toEpochMilli()
+    }.getOrDefault(0)
+}
