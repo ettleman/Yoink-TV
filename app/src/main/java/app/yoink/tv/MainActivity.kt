@@ -361,7 +361,8 @@ class MainActivity : Activity() {
     private fun togglePlay() { if (!playerOpen) return; if (scanSpeed != 0) finishScan(true) else setPlaying(!wantsToPlay); showControls() }
     private fun jump(delta: Long) { finishScan(true); player?.let { if (it.isSeekable) it.setTime((it.time + delta).coerceIn(0L, it.length.coerceAtLeast(0))) }; showControls() }
     private fun showControls() { if (!playerOpen || mini) return; controls.visibility = View.VISIBLE; handler.removeCallbacks(hideControls); handler.postDelayed(hideControls, 4500) }
-    private fun trackMenu() {
+    private fun trackMenu(settingsOnly: Boolean = false) {
+        if (!settingsOnly && mediaInfo.optJSONObject("sports")?.optString("event").orEmpty().isNotBlank()) { sportsChannelMenu(); return }
         val p = player ?: return
         handler.removeCallbacks(hideControls)
         val options = arrayOf("Audio track", "Subtitles", "Playback speed", "Subtitle timing", "Find English subtitles", "Open subtitle link", "Change source") + if (mediaInfo.optBoolean("cast")) arrayOf("Rotate picture") else emptyArray()
@@ -383,6 +384,42 @@ class MainActivity : Activity() {
                 7 -> rotateCast()
             }
         }.setNegativeButton("Close", null).show()
+    }
+    private fun sportsChannelMenu() {
+        val context = mediaInfo.optJSONObject("sports") ?: return
+        val event = context.optString("event"); if (event.isBlank()) { trackMenu(true); return }
+        handler.removeCallbacks(hideControls)
+        val loading = AlertDialog.Builder(this).setTitle("Match channels").setMessage("Finding channels showing this game…").setNegativeButton("Close", null).show()
+        app.io.execute {
+            try {
+                val list = app.sports.channels(json("event" to event)).getJSONArray("channels").objects().filter { it.optBoolean("matched") }
+                runOnUiThread {
+                    if (!loading.isShowing || !playerOpen || mediaInfo.optJSONObject("sports")?.optString("event") != event) return@runOnUiThread
+                    loading.dismiss()
+                    if (list.isEmpty()) { Toast.makeText(this, "No other channels currently list this game.", Toast.LENGTH_LONG).show(); showControls(); return@runOnUiThread }
+                    val selected = list.indexOfFirst { row -> row.optString("id") == context.optString("channel") || row.optJSONArray("variants")?.let { v -> (0 until v.length()).any { v.optString(it) == context.optString("channel") } } == true }
+                    val dialog = AlertDialog.Builder(this).setTitle("This game · Choose channel")
+                        .setSingleChoiceItems(list.map { "${it.optString("name")} · ${it.optString("countryName")}" }.toTypedArray(), selected) { d, index ->
+                            d.dismiss(); switchSportsChannel(event, list[index].getString("id"))
+                        }.setNeutralButton("Playback settings") { _, _ -> trackMenu(true) }.setNegativeButton("Keep watching", null).create()
+                    dialog.setOnDismissListener { if (playerOpen && !sourceSwitching) showControls() }
+                    dialog.show(); dialog.window?.setLayout(dp(420).coerceAtMost(resources.displayMetrics.widthPixels - dp(60)), -2)
+                    dialog.listView.setSelection(selected.coerceAtLeast(0)); dialog.listView.requestFocus()
+                }
+            } catch (_: Exception) { runOnUiThread { if (loading.isShowing) { loading.dismiss(); Toast.makeText(this, "Channel listings could not be refreshed. Keep watching or try again.", Toast.LENGTH_LONG).show() } } }
+        }
+    }
+    private fun switchSportsChannel(event: String, channel: String) {
+        val token = generation.incrementAndGet(); val stayMini = mini; val resume = wantsToPlay
+        sourceSwitching = true
+        val dialog = AlertDialog.Builder(this).setTitle("Switching channel").setMessage("Checking the stream. Your current channel keeps playing.").setNegativeButton("Cancel") { _, _ -> generation.incrementAndGet(); sourceSwitching = false }.create()
+        dialog.setOnCancelListener { generation.incrementAndGet(); sourceSwitching = false }; dialog.show()
+        app.io.execute {
+            try {
+                val next = app.sports.prepare(json("event" to event, "channel" to channel)) { generation.get() != token }
+                runOnUiThread { if (generation.get() == token && playerOpen && tvVisible && dialog.isShowing) { dialog.dismiss(); startPlayback(next.getString("url"), sportsInfo(next, false)); if(stayMini)setMini(true); if(!resume)setPlaying(false) } }
+            } catch (error: Exception) { runOnUiThread { if (generation.get() == token) { sourceSwitching = false; dialog.dismiss(); Toast.makeText(this, error.message ?: "This channel is unavailable. Your current channel is still playing.", Toast.LENGTH_LONG).show() } } }
+        }
     }
     private fun onlineSubtitles() {
         val id = mediaInfo.optJSONObject("meta")?.optString("id").orEmpty()
@@ -606,7 +643,8 @@ class MainActivity : Activity() {
             }
             json("ok" to true)
         }
-        "playback" -> onMain { json("open" to (playerOpen || airplay?.mirroring == true), "mirroring" to (airplay?.mirroring == true), "cast" to (mediaInfo.optBoolean("cast") && playerOpen || airplay?.mirroring == true), "scanSpeed" to scanSpeed * scanDirection, "mini" to mini, "playing" to (wantsToPlay && player?.isPlaying == true), "live" to mediaInfo.optBoolean("live"), "time" to player?.time, "length" to player?.length, "seekable" to player?.isSeekable, "audioTracks" to JSONArray(player?.audioTracks?.map { json("id" to it.id, "name" to it.name) } ?: emptyList<JSONObject>()), "subtitles" to JSONArray(player?.spuTracks?.map { json("id" to it.id, "name" to it.name) } ?: emptyList<JSONObject>())) .put("name", if (airplay?.mirroring == true) "Cast from your phone" else mediaInfo.optString("name")) }
+        "playback" -> onMain { json("open" to (playerOpen || airplay?.mirroring == true), "mirroring" to (airplay?.mirroring == true), "cast" to (mediaInfo.optBoolean("cast") && playerOpen || airplay?.mirroring == true), "scanSpeed" to scanSpeed * scanDirection, "mini" to mini, "playing" to (wantsToPlay && player?.isPlaying == true), "live" to mediaInfo.optBoolean("live"), "sports" to mediaInfo.optJSONObject("sports")?.let { json("event" to it.optString("event"), "channel" to it.optString("channel")) }, "time" to player?.time, "length" to player?.length, "seekable" to player?.isSeekable, "audioTracks" to JSONArray(player?.audioTracks?.map { json("id" to it.id, "name" to it.name) } ?: emptyList<JSONObject>()), "subtitles" to JSONArray(player?.spuTracks?.map { json("id" to it.id, "name" to it.name) } ?: emptyList<JSONObject>())) .put("name", if (airplay?.mirroring == true) "Cast from your phone" else mediaInfo.optString("name")) }
+        "sportsTeams" -> app.sports.teamDirectory(args)
         "sportsBoard" -> app.sports.board(args)
         "sportsPreferences" -> app.sports.preferences(args)
         "sportsChannels" -> app.sports.channels(args)
@@ -698,15 +736,16 @@ class MainActivity : Activity() {
         val url = args.getString("url")
         val lines = app.catalog.text(url).lines()
         require(lines.any { it.startsWith("#EXTM3U") }) { "This address is not an M3U playlist." }
-        val channels = JSONArray(); var name = "Live channel"; var logo = ""; var group = ""; var guideId = ""
+        val channels = JSONArray(); var name = "Live channel"; var logo = ""; var group = ""; var guideId = ""; var country = ""
         lines.forEach { raw ->
             val line = raw.trim()
             if (line.startsWith("#EXTINF:")) {
+                country = Regex("tvg-country=\"([^\"]*)\"").find(line)?.groupValues?.get(1).orEmpty()
                 guideId = Regex("tvg-id=\"([^\"]*)\"").find(line)?.groupValues?.get(1).orEmpty()
                 name = line.substringAfterLast(',').take(200)
                 logo = Regex("tvg-logo=\"([^\"]*)\"").find(line)?.groupValues?.get(1).orEmpty()
                 group = Regex("group-title=\"([^\"]*)\"").find(line)?.groupValues?.get(1).orEmpty()
-            } else if (line.startsWith("https://") || line.startsWith("http://") || line.startsWith("rtsp://")) channels.put(json("name" to name, "logo" to logo, "group" to group, "guideId" to guideId, "url" to line))
+            } else if (line.startsWith("https://") || line.startsWith("http://") || line.startsWith("rtsp://")) channels.put(json("name" to name, "logo" to logo, "group" to group, "guideId" to guideId, "country" to country, "url" to line))
         }
         require(channels.length() > 0) { "No channels were found in this playlist." }
         val playlist = json("id" to java.util.UUID.randomUUID().toString(), "name" to args.optString("name", "Live TV"), "url" to url, "guide" to args.optString("guide").ifBlank { Regex("x-tvg-url=\"([^\"]*)\"").find(lines.first())?.groupValues?.get(1).orEmpty().substringBefore(',') }, "channels" to channels)

@@ -11,6 +11,7 @@ const icons = {
   search:'<circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/>',
   settings:'<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="#222936"/><circle cx="16" cy="12" r="2" fill="#222936"/><circle cx="9" cy="18" r="2" fill="#222936"/>',
   more:'<circle cx="4" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="20" cy="12" r="1"/>',
+  next:'<path d="m9 5 7 7-7 7"/>',
   back:'<path d="m10 5-7 7 7 7M3 12h18"/>',
   close:'<path d="m5 5 14 14M19 5 5 19"/>',
   check:'<path d="m5 12 5 5L20 6"/>',
@@ -97,7 +98,7 @@ function findFocus(key, scope = document) { return focusables(scope).find(el=>fo
 function focusElement(el) {
   if(isRemote || !el || el.disabled || !el.isConnected || el.closest('[hidden]'))return false;
   el.focus({preventScroll:true}); el.scrollIntoView({block:'nearest',inline:'nearest',behavior:'auto'});
-  if(page==='home'&&(el.closest('header')||el.closest('.home-hero')))main.scrollTop=0;
+  if(page==='sports'||page==='home'&&(el.closest('header')||el.closest('.home-hero')))main.scrollTop=0;
   return true;
 }
 function rememberFocus() {
@@ -115,7 +116,7 @@ function focusFirst(scope = main) {
 function defaultPageFocus() {
   if(page==='detail')return main.querySelector('[data-key="detail-play"]')||main.querySelector('.resume-banner .primary')||main.querySelector('.episode-play[data-next]:not(:disabled)')||main.querySelector('.episode-play:not(:disabled)')||main.querySelector('#seasonTabs .active');
   if(page==='home')return main.querySelector('.rail .poster')||main.querySelector('#homeSearch');
-  if(page==='sports')return main.querySelector('.sports-watch:not(:disabled)')||main.querySelector('#sports-upcoming')||main.querySelector('#sportsTeam');
+  if(page==='sports')return main.querySelector('.sports-watch:not(:disabled)')||main.querySelector('.empty button')||main.querySelector('#sports-upcoming')||main.querySelector('#sportsTeam');
   if(page==='explore'||page==='library')return main.querySelector('.grid .poster')||main.querySelector('.channel')||main.querySelector('input[type=search]');
   return null;
 }
@@ -162,7 +163,7 @@ $('#nowPlaying').innerHTML = icon('play'); $('#nowPlaying').onclick = () => guar
 if (isRemote) { $('#phoneButton').innerHTML=icon('cast'); $('#phoneButton').title='Cast from this device'; $('#phoneButton').onclick=()=>guard(castMenu); $('#settingsButton').innerHTML=icon('download'); $('#settingsButton').title='Downloads to this device'; $('#settingsButton').onclick=()=>guard(downloadsMenu); }
 async function sync() { state = await api('state'); headerState(); if (isRemote) { await updateRemotePlayer(); renderPhoneDownloads(); } }
 async function navigate(next, options = {}) {
-  rememberFocus(); sourceVersion++; closeOverlays(); page = next; renderVersion++; main.scrollTop = 0; headerState();
+  rememberFocus(); sourceVersion++; closeOverlays(); page = next; main.classList.toggle('sports-page',next==='sports');document.body.classList.toggle('sports-open',next==='sports');renderVersion++; main.scrollTop = 0; headerState();
   if (actions.size > 15000) actions.clear();
   const v = renderVersion; main.innerHTML = loading();
   try {
@@ -459,6 +460,8 @@ async function updateRemotePlayer() {
   $('#remotePlayer').hidden = !p.open;
   document.body.classList.toggle('has-player', !!p.open);
   $('#remoteTitle').textContent=p.name||'Playing on your TV';
+  if(!$('#remoteChannels')){const b=document.createElement('button');b.id='remoteChannels';b.textContent='Channels';b.onclick=()=>guard(()=>sportsChannels(b.dataset.event));$('.remote-transport').append(b);}
+  $('#remoteChannels').hidden=!p.sports?.event;$('#remoteChannels').dataset.event=p.sports?.event||'';
   $('#remoteRotate').hidden=!p.cast;
   $('#remoteSeek').hidden=!!p.mirroring||(p.live&&!p.seekable); $('.remote-transport').hidden=!!p.mirroring;
   $('#remoteToggle').textContent=p.playing?'Pause':'Play';

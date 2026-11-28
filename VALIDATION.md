@@ -1,6 +1,16 @@
-# TV build verification — 0.6.0
+# TV build verification — 0.7.0
 
-## Sports and homepage
+## Sports navigation and expanded football (0.7.0)
+
+Sports now uses a compact horizontal match row with a fixed control deck and no vertical page scrolling. WebKit checks cover complete card visibility, independent horizontal movement, D-pad Left/Right between cards, Up to fixed filters/Down back to the remembered card, live Watch Now, ticking countdowns, league/team selection, country groups and unrestricted channel browsing. Portrait 320×690, 390×844, 430×932 and landscape 852×393 pass, including active phone playback controls. Existing TV navigation and phone remote regressions pass.
+
+The public schedule service was queried for every configured league on 28 November 2026: all 16 returned club lists, totalling 272 entries before cross-league deduplication. These cover England's top five men's divisions and Women's Super League, Scotland's four divisions, Cymru Premier, Northern Irish Premiership, La Liga, Bundesliga, Serie A and Ligue 1. Team schedules retain all-competition fixtures.
+
+The physical-TV SportsTest passed on the signed 0.7.0 build (12.416 seconds), including real D-pad Menu → another same-game channel with full-window playback retained, current-variant selection, mini-player backup recovery, unrestricted standalone channel play, country/variant grouping, the non-video Sky error, same-channel alternate-stream selection and responsive cancellation. The three PlayerUxTest and two PhoneRemoteTest cases also passed together on the TV (49.209 seconds). Fourteen unit tests, Android lint and both signed builds pass. Additional club aliases cover common European and lower-league programme names such as Bayern München/PSG and QPR/West Brom, while still requiring both opponents. Empty-schedule actions and complete compact cards are verified to fit without vertical clipping.
+
+Sky checks found upstream failures: some links return HTTP 403/404, and one Main Event entry returns an HTML page rather than media. Channel selection now reports those causes and tries equivalent links of the same logical channel/country. This is not a claim that every Sky service can play without a valid accessible provider feed.
+
+## Previous Sports and homepage verification (0.6.0)
 
 Tested on 28 November 2026 on the physical TCL_32V5D-UK / Fire OS 14 / ARMv7. Home says **Watch anything.** on TV and the paired phone. Sports prioritises Premier League fixtures, with Live now/Today/Next 7 days and a persistent club picker. Team schedules include all competitions.
 

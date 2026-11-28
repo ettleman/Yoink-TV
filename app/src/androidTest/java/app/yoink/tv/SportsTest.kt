@@ -37,12 +37,13 @@ class SportsTest {
         val server:NanoHTTPD=object:NanoHTTPD("127.0.0.1",0){override fun serve(s:IHTTPSession):Response{
             if(s.uri.endsWith("/teams"))return newFixedLengthResponse(teams.toString())
             if(s.uri.contains("scoreboard")||s.uri.contains("schedule"))return newFixedLengthResponse(json("leagues" to JSONArray(listOf(json("name" to "Premier League","slug" to "eng.1"))),"events" to JSONArray(listOf(event()))).toString())
-            if(s.uri=="/channels.m3u")return newFixedLengthResponse("#EXTM3U\n"+listOf("/primary.mp4","/backup.mp4","/dead.mp4").joinToString("\n"){url->"#EXTINF:-1 tvg-id=\"ESPN.co@${url.hashCode()}\",Sports $url\n$origin$url"}+"\n#EXTINF:-1 tvg-id=\"Wrong.uk\",Wrong Sports\n$origin/wrong.mp4\n#EXTINF:-1 tvg-id=\"Slow.uk\",Slow Sports\n$origin/slow.mp4")
+            if(s.uri=="/channels.m3u")return newFixedLengthResponse("#EXTM3U\n"+listOf("/primary.mp4","/backup.mp4","/dead.mp4").joinToString("\n"){url->"#EXTINF:-1 tvg-id=\"ESPN.co@${url.hashCode()}\",Sports $url\n$origin$url"}+"\n#EXTINF:-1 tvg-id=\"Alternate.uk\" tvg-country=\"UK\",Alternate Sports\n$origin/alternate.mp4\n#EXTINF:-1 tvg-id=\"Wrong.uk\",Wrong Sports\n$origin/wrong.mp4\n#EXTINF:-1 tvg-id=\"SkyFixture.uk\" tvg-country=\"GB\",Sky Sports fixture\n$origin/html.mp4\n#EXTINF:-1 tvg-id=\"Slow.uk\",Slow Sports\n$origin/slow.mp4")
             if(s.uri=="/guide.xml"){
                 fun stamp(t:Long)=DateTimeFormatter.ofPattern("yyyyMMddHHmmss Z").withZone(ZoneOffset.UTC).format(Instant.ofEpochMilli(t))
                 val range="start=\"${stamp(kickoff-300000)}\" stop=\"${stamp(kickoff+7200000)}\""
-                return newFixedLengthResponse("<tv><programme channel=\"ESPN.co\" $range><title>Arsenal vs. Chelsea</title></programme><programme channel=\"Wrong.uk\" $range><title>Arsenal vs Manchester City</title></programme></tv>")
+                return newFixedLengthResponse("<tv><programme channel=\"ESPN.co\" $range><title>Arsenal vs. Chelsea</title></programme><programme channel=\"Alternate.uk\" $range><title>Arsenal vs Chelsea</title></programme><programme channel=\"Wrong.uk\" $range><title>Arsenal vs Manchester City</title></programme></tv>")
             }
+            if(s.uri=="/html.mp4")return newFixedLengthResponse(Response.Status.OK,"text/html","<!doctype html><html>Not a video</html>")
             if(s.uri=="/dead.mp4"||s.uri in broken)return newFixedLengthResponse(Response.Status.NOT_FOUND,"text/plain","Unavailable")
             if(s.uri=="/slow.mp4"){slowHit.set(true);Thread.sleep(4500)}
             if(s.uri.endsWith(".mp4")){
@@ -67,7 +68,20 @@ class SportsTest {
             try{
                 val board=f.sports.board(json("view" to "today"));assertEquals(1,board.getJSONArray("events").length())
                 assertEquals(2,board.getJSONArray("teams").length())
-                val channelList=f.sports.channels(json("event" to "401999991"));assertEquals("Both teams and guide aliases must match, while the wrong opponent is excluded",3,channelList.getInt("matched"))
+                assertEquals(16,board.getJSONArray("leagues").length())
+                val directory=f.sports.teamDirectory(json("league" to "eng.2"));assertEquals(2,directory.getJSONArray("teams").length())
+                assertEquals("eng.2",directory.getJSONArray("teams").getJSONObject(0).getString("league"))
+                val channelList=f.sports.channels(json("event" to "401999991"));assertEquals("Both teams and guide aliases must match, while the wrong opponent is excluded",2,channelList.getInt("matched"))
+                assertTrue(channelList.getJSONArray("channels").objects().any{it.optString("countryName")=="United Kingdom"})
+                assertTrue(channelList.getJSONArray("channels").objects().any{it.optInt("streams")==3})
+                val sky=channelList.getJSONArray("channels").objects().first{it.getString("name")=="Sky Sports fixture"}
+                val rejected=runCatching{f.sports.prepare(json("channel" to sky.getString("id")))}.exceptionOrNull()
+                assertTrue("Bad Sky links must explain the actual failure",rejected?.message?.contains("webpage instead of video")==true)
+                f.broken.add("/primary.mp4")
+                val primary=Sports.id(f.origin+"/primary.mp4")
+                val replacement=f.sports.prepare(json("channel" to primary))
+                assertTrue("Selecting a channel must try alternate links of the same feed",replacement.getString("url").endsWith("/backup.mp4"))
+                f.broken.remove("/primary.mp4")
                 assertFalse(f.sports.parseGuide("<tv><programme channel=\"X\" start=\"bad\" stop=\"bad\"><title>Nothing</title></programme></tv>").isNotEmpty())
                 assertTrue(runCatching{f.sports.parseGuide("<!DOCTYPE tv [<!ENTITY e SYSTEM 'file:///etc/passwd'>]><tv/>")}.isFailure)
                 waitFor("TV web interface loads"){js(activity,"typeof navigate")=="\"function\""}
@@ -85,6 +99,22 @@ class SportsTest {
                 i.runOnMainSync{assertEquals(true,failover.invoke(activity))}
                 waitFor("Failed channel switches to a different checked match feed",25_000){(field(activity,"mediaInfo") as JSONObject).getJSONObject("sports").getString("channel")!=first&&p.isPlaying&&p.time>500}
                 assertTrue(field(activity,"mini") as Boolean)
+                i.runOnMainSync{mini.invoke(activity,false)}
+                i.sendKeyDownUpSync(KeyEvent.KEYCODE_MENU)
+                waitFor("Player Menu shows compact same-game channel chooser"){i.uiAutomation.rootInActiveWindow?.findAccessibilityNodeInfosByText("This game · Choose channel")?.isNotEmpty()==true}
+                assertFalse("Choosing a channel must keep full-window video",field(activity,"mini") as Boolean)
+                val current=(field(activity,"mediaInfo") as JSONObject).getJSONObject("sports").getString("channel")
+                val alternatives=f.sports.channels(json("event" to "401999991")).getJSONArray("channels").objects().filter{it.optBoolean("matched")}
+                fun containsCurrent(row:JSONObject)=row.optString("id")==current || row.optJSONArray("variants")?.let{v->(0 until v.length()).any{v.optString(it)==current}}==true
+                val target=alternatives.first{!containsCurrent(it)}
+                val currentIndex=alternatives.indexOfFirst{containsCurrent(it)}.coerceAtLeast(0)
+                val targetIndex=alternatives.indexOf(target)
+                i.sendKeyDownUpSync(if(targetIndex>currentIndex)KeyEvent.KEYCODE_DPAD_DOWN else KeyEvent.KEYCODE_DPAD_UP)
+                i.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_CENTER)
+                waitFor("Mini-menu changes channel while keeping full-window playback",25_000){(field(activity,"mediaInfo") as JSONObject).getJSONObject("sports").getString("channel")!=current&&p.isPlaying&&p.time>500}
+                assertFalse(field(activity,"mini") as Boolean)
+                val explicit=f.sports.prepare(json("channel" to target.getString("id")))
+                assertTrue("Channels work without a match selected",explicit.getString("url").isNotBlank())
                 activity.performAction("control",json("action" to "stop"))
                 assertEquals("Live sport must not overwrite film/episode progress",oldProgress,app.store.objectAt("progress").toString())
                 val slow=f.sports.channels(JSONObject()).getJSONArray("channels").objects().first{it.getString("name").contains("Slow")}.getString("id")
@@ -94,7 +124,7 @@ class SportsTest {
                 assertTrue("Cancel remains responsive while checking a channel",TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-began)<500)
                 runCatching{pending.get(12,TimeUnit.SECONDS)}
                 assertFalse("Cancelling a sports request must never open late playback",(activity.performAction("playback",JSONObject()) as JSONObject).getBoolean("open"))
-                assertTrue(runCatching{f.sports.prepare(json("event" to "401999991","exclude" to JSONArray(channelList.getJSONArray("channels").objects().map{it.getString("id")})))}.isFailure)
+                assertTrue(runCatching{f.sports.prepare(json("event" to "401999991","exclude" to JSONArray(listOf("/primary.mp4","/backup.mp4","/dead.mp4","/alternate.mp4").map{Sports.id(f.origin+it)})))}.isFailure)
                 android.util.Log.i("YoinkTest","Sports: exact match, checked video/audio, native Select, backup preserves mini, live history isolation, responsive cancellation")
             }finally{
                 activity.performAction("control",json("action" to "stop"));app.testSports=null;app.store.put("sportsPreferences",oldPrefs);i.runOnMainSync{activity.finish()}

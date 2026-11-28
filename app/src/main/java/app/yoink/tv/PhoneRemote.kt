@@ -80,7 +80,7 @@ class PhoneRemote(private val app: YoinkApp, val address: String, port: Int = 87
         it.addHeader("Content-Security-Policy", "default-src 'self'; img-src https: data: blob:; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'")
     }
     companion object {
-        val ALLOWED = setOf("sportsBoard", "sportsChannels", "sportsPlay", "sportsPreferences", "sportsRefresh", "castBegin", "castNext", "castStop", "phoneDownload", "phoneDownloads", "cancelDownload", "castInfo", "rotateCast", "state", "playback", "browse", "search", "detail", "sources", "favorite", "episodeFavorite", "seen", "add", "resume", "remove", "file", "linkInfo", "playJob", "play", "cancelPlay", "maximize", "stop", "control")
+        val ALLOWED = setOf("sportsTeams", "sportsBoard", "sportsChannels", "sportsPlay", "sportsPreferences", "sportsRefresh", "castBegin", "castNext", "castStop", "phoneDownload", "phoneDownloads", "cancelDownload", "castInfo", "rotateCast", "state", "playback", "browse", "search", "detail", "sources", "favorite", "episodeFavorite", "seen", "add", "resume", "remove", "file", "linkInfo", "playJob", "play", "cancelPlay", "maximize", "stop", "control")
         fun localAddress(context: Context): String? {
             val network = context.getSystemService(ConnectivityManager::class.java)
             return network.activeNetwork?.let { network.getLinkProperties(it) }?.linkAddresses?.map { it.address }?.firstOrNull { it is Inet4Address && it.isSiteLocalAddress && !it.isLoopbackAddress }?.hostAddress

@@ -25,7 +25,7 @@ class Sports(
     private val allowTestLocal: Boolean = false
 ) {
     data class Source(val name: String, val url: String, val guide: String = "")
-    data class Channel(val id: String, val guideId: String, val name: String, val url: String, val logo: String, val source: String, val local: Boolean = false, val agent: String = "", val referrer: String = "")
+    data class Channel(val id: String, val guideId: String, val name: String, val url: String, val logo: String, val source: String, val local: Boolean = false, val agent: String = "", val referrer: String = "", val country: String = "")
     data class Programme(val channel: String, val title: String, val start: Long, val stop: Long)
     private data class Directory(val channels: List<Channel>, val programmes: List<Programme>, val updated: Long, val errors: List<String>)
     private val client = OkHttpClient.Builder().connectTimeout(5, TimeUnit.SECONDS).readTimeout(8, TimeUnit.SECONDS).callTimeout(12, TimeUnit.SECONDS).build()
@@ -36,11 +36,17 @@ class Sports(
     private val cache = ConcurrentHashMap<String, Pair<Long, JSONObject>>()
     private val events = ConcurrentHashMap<String, JSONObject>()
     private val hlsTs = ConcurrentHashMap.newKeySet<String>()
+    private val failures = ConcurrentHashMap<String, String>()
     private val healthy = ConcurrentHashMap<String, Pair<Long, Boolean>>()
     private val files = File(app.cacheDir, "Sports/${id(apiRoot)}").also { it.mkdirs() }
     @Volatile private var directory: Directory? = null
     private val directoryLock = Any()
     companion object {
+        val LEAGUES = linkedMapOf(
+            "eng.1" to "Premier League", "eng.2" to "Championship", "eng.3" to "League One", "eng.4" to "League Two", "eng.5" to "National League",
+            "sco.1" to "Scottish Premiership", "sco.2" to "Scottish Championship", "sco.3" to "Scottish League One", "sco.4" to "Scottish League Two",
+            "wal.1" to "Cymru Premier", "nir.1" to "Northern Irish Premiership", "eng.w.1" to "Women's Super League",
+            "esp.1" to "La Liga", "ger.1" to "Bundesliga", "ita.1" to "Serie A", "fra.1" to "Ligue 1")
         val DEFAULT_SOURCES = listOf(
             Source("Community sports", "https://iptv-org.github.io/iptv/categories/sports.m3u"),
             Source("Verified public channels", "https://nexonic-technologies.github.io/nexonic-iptv/playlists/categories/sports.m3u"),
@@ -80,10 +86,21 @@ class Sports(
         var used = 0L
         files.listFiles()?.sortedByDescending { it.lastModified() }?.forEachIndexed { i, file -> used += file.length(); if (i >= 55 || used > 12 * 1024 * 1024) file.delete() }
     }
-    fun teams(): JSONArray {
-        val d = data("eng.1/teams?limit=100", 6 * 60 * 60_000)
+    private fun league(args: JSONObject) = args.optString("league", app.store.objectAt("sportsPreferences").optString("league", "eng.1")).takeIf { it in LEAGUES } ?: "eng.1"
+    fun teams(league: String = "eng.1"): JSONArray {
+        require(league in LEAGUES)
+        val d = data("$league/teams?limit=100", 6 * 60 * 60_000)
         val teams = d.getJSONArray("sports").getJSONObject(0).getJSONArray("leagues").getJSONObject(0).getJSONArray("teams").objects()
-        return JSONArray(teams.map { teamJson(it.getJSONObject("team")) }.sortedBy { it.optString("name") })
+        return JSONArray(teams.map { teamJson(it.getJSONObject("team")).put("league", league) }.sortedBy { it.optString("name") })
+    }
+    fun teamDirectory(args: JSONObject): JSONObject {
+        val selected = args.optString("league").takeIf { it in LEAGUES }
+        val leagues = if (selected != null) listOf(selected) else LEAGUES.keys.toList()
+        val tasks = leagues.map { code -> workers.submit(Callable { teams(code).objects() }) }
+        val rows = mutableListOf<JSONObject>(); val errors = mutableListOf<String>()
+        tasks.forEachIndexed { index, f -> runCatching { rows += f.get(18, TimeUnit.SECONDS) }.onFailure { f.cancel(true); errors += LEAGUES[leagues[index]].orEmpty() } }
+        val q = SportsMatch.normal(args.optString("query"))
+        return json("teams" to JSONArray(rows.distinctBy { it.optString("id") }.filter { q.isBlank() || SportsMatch.normal(it.optString("name")).contains(q) }.sortedBy { it.optString("name") }), "unavailable" to JSONArray(errors))
     }
     private fun teamJson(t: JSONObject) = json("id" to t.optString("id"), "name" to t.optString("displayName"), "short" to t.optString("shortDisplayName"), "abbreviation" to t.optString("abbreviation"), "logo" to t.optString("logo").ifBlank { t.optJSONArray("logos")?.optJSONObject(0)?.optString("href").orEmpty() })
     internal fun parseEvents(d: JSONObject): List<JSONObject> {
@@ -111,28 +128,28 @@ class Sports(
     }
     fun board(args: JSONObject): JSONObject {
         val team = args.optString("team"); val view = args.optString("view", "today").takeIf { it in listOf("today", "live", "upcoming") } ?: "today"
-        val clubs = teams(); require(team.isBlank() || clubs.objects().any { it.getString("id") == team }) { "Choose a Premier League team." }
+        val code = league(args); val clubs = teams(code); require(team.isBlank() || clubs.objects().any { it.getString("id") == team }) { "Choose a team from this league." }
         val zone = runCatching { ZoneId.of(args.optString("zone", ZoneId.systemDefault().id)) }.getOrDefault(ZoneId.systemDefault())
         val today = Instant.ofEpochMilli(clock()).atZone(zone).toLocalDate()
         val problems = mutableListOf<String>(); val all = mutableListOf<JSONObject>()
         val paths = if (team.isNotBlank()) listOf("all/teams/$team/schedule?fixture=true", "all/teams/$team/schedule?fixture=false")
-            else (0 until if (view == "upcoming") 7 else 1).map { "eng.1/scoreboard?dates=${today.plusDays(it.toLong()).toString().replace("-", "")}&limit=200" }
+            else (0 until if (view == "upcoming") 7 else 1).map { "$code/scoreboard?dates=${today.plusDays(it.toLong()).toString().replace("-", "")}&limit=200" }
         val tasks = paths.map { path -> workers.submit(Callable { data(path, if (view == "live" || path.contains("fixture=false")) 60_000 else 5 * 60_000) }) }
         tasks.forEach { f -> runCatching { all += parseEvents(f.get(15, TimeUnit.SECONDS)) }.onFailure { problems += "Some fixtures could not be updated."; f.cancel(true) } }
         val list = all.associateBy { it.getString("id") }.values.filter { e ->
             val day = Instant.ofEpochMilli(e.getLong("start")).atZone(zone).toLocalDate()
             when (view) { "live" -> e.getString("state") == "in"; "today" -> day == today; else -> e.getString("state") != "post" && e.getLong("start") >= clock() - 3 * 60 * 60_000 }
-        }.sortedBy { it.getLong("start") }.take(80)
+        }.sortedWith(compareBy<JSONObject> { if (it.optString("state") == "in") 0 else if (it.optString("state") == "post") 2 else 1 }.thenBy { it.getLong("start") }).take(120)
         list.forEach { events[it.getString("id")] = JSONObject(it.toString()) }
         // Warm the catalogue away from the navigation request; opening Sports stays responsive.
         if (directory == null || clock() - (directory?.updated ?: 0) > 15 * 60_000) workers.submit { runCatching { loadDirectory() } }
         val dir = directory
         val enriched = list.map { e -> JSONObject(e.toString()).put("matchedChannels", if (dir == null) 0 else matches(e, dir).size) }
-        return json("teams" to clubs, "events" to JSONArray(enriched), "team" to team, "view" to view, "warnings" to JSONArray(problems.distinct()), "unavailable" to (all.isEmpty() && problems.isNotEmpty()), "updated" to clock(), "stale" to list.any { it.optBoolean("stale") }, "channelCount" to (dir?.channels?.size ?: 0), "guideReady" to (dir != null && dir.programmes.isNotEmpty()), "sourceErrors" to JSONArray(dir?.errors.orEmpty()), "preferences" to app.store.objectAt("sportsPreferences"))
+        return json("league" to code, "leagues" to JSONArray(LEAGUES.map { json("id" to it.key, "name" to it.value) }), "teams" to clubs, "events" to JSONArray(enriched), "team" to team, "view" to view, "warnings" to JSONArray(problems.distinct()), "unavailable" to (all.isEmpty() && problems.isNotEmpty()), "updated" to clock(), "stale" to list.any { it.optBoolean("stale") }, "channelCount" to (dir?.channels?.size ?: 0), "guideReady" to (dir != null && dir.programmes.isNotEmpty()), "sourceErrors" to JSONArray(dir?.errors.orEmpty()), "preferences" to app.store.objectAt("sportsPreferences"))
     }
     fun preferences(args: JSONObject): JSONObject {
-        val team = args.optString("team"); require(team.isBlank() || teams().objects().any { it.getString("id") == team })
-        val result = json("team" to team); app.store.put("sportsPreferences", result); return result
+        val team = args.optString("team"); val code = league(args); require(team.isBlank() || teams(code).objects().any { it.getString("id") == team })
+        val result = json("team" to team, "league" to code); app.store.put("sportsPreferences", result); return result
     }
     private fun attr(line: String, key: String) = Regex("(?:^|\\s)${Regex.escape(key)}=\"([^\"]*)\"").find(line)?.groupValues?.get(1).orEmpty()
     internal fun parsePlaylist(body: String, source: String, local: Boolean): List<Channel> {
@@ -147,7 +164,7 @@ class Sports(
                     val name = meta.substringAfterLast(',', "Live channel").take(180)
                     val parts = line.split('|'); val url = parts[0]
                     parts.drop(1).forEach { option -> if (option.startsWith("User-Agent=", true)) agent = option.substringAfter('='); if (option.startsWith("Referer=", true)) referrer = option.substringAfter('=') }
-                    if (sportsName.containsMatchIn(name) && safePublicEntry(url, local)) channels += Channel(id(url), attr(meta, "tvg-id"), name, url, attr(meta, "tvg-logo"), source, local, agent.take(300), referrer.take(1500))
+                    if (sportsName.containsMatchIn(name) && safePublicEntry(url, local)) channels += Channel(id(url), attr(meta, "tvg-id"), name, url, attr(meta, "tvg-logo"), source, local, agent.take(300), referrer.take(1500), country(attr(meta, "tvg-country"), attr(meta, "tvg-id")))
                     meta = ""; agent = ""; referrer = ""
                 }
             }
@@ -203,7 +220,7 @@ class Sports(
         }
         app.store.arrayAt("playlists").objects().forEach { playlist ->
             playlist.optJSONArray("channels")?.objects()?.forEach { c ->
-                if (sportsName.containsMatchIn(c.optString("name")) && safePublicEntry(c.optString("url"), true)) channels += Channel(id(c.getString("url")), c.optString("guideId"), c.optString("name"), c.getString("url"), c.optString("logo"), playlist.optString("name", "Your playlist"), true)
+                if (sportsName.containsMatchIn(c.optString("name")) && safePublicEntry(c.optString("url"), true)) channels += Channel(id(c.getString("url")), c.optString("guideId"), c.optString("name"), c.getString("url"), c.optString("logo"), playlist.optString("name", "Your playlist"), true, country = country(c.optString("country"), c.optString("guideId")))
             }
             val guide = playlist.optString("guide")
             if (guide.startsWith("https://") || guide.startsWith("http://")) runCatching { programmes += parseGuide(text(guide, 10 * 1024 * 1024)) }.onFailure { errors += "${playlist.optString("name")}: programme guide unavailable" }
@@ -225,13 +242,25 @@ class Sports(
         val gids = dir.programmes.filter { SportsMatch.programmeMatches(it.title, hn, an, event.getLong("start"), it.start, it.stop) }.map { guideKey(it.channel) }.toSet()
         return dir.channels.filter { it.guideId.isNotBlank() && guideKey(it.guideId) in gids }.sortedByDescending { c -> (if (healthy[c.id]?.second == true) 100 else 0) + if (Regex("(?i)\\.(uk|us)(@|$)").containsMatchIn(c.guideId)) 10 else 0 }
     }
-    private fun channelJson(c: Channel, matched: Boolean = false) = json("id" to c.id, "name" to c.name, "logo" to c.logo, "source" to c.source, "guideId" to c.guideId, "matched" to matched, "checked" to healthy[c.id]?.first, "working" to healthy[c.id]?.second)
+    private fun country(value: String, guide: String): String {
+        val code = value.split(';', ',', ' ').firstOrNull().orEmpty().ifBlank { guide.substringBefore('@').substringAfterLast('.', "") }.uppercase(java.util.Locale.ROOT)
+        return (if (code == "UK") "GB" else code).takeIf { it.length == 2 && it.all(Char::isLetter) }.orEmpty()
+    }
+    private fun countryName(code: String) = if (code.isBlank()) "Country unknown" else java.util.Locale("", code).getDisplayCountry(java.util.Locale.UK)
+    private fun channelKey(c: Channel): String = c.country + ":" + c.guideId.substringBefore('@').lowercase(java.util.Locale.ROOT).ifBlank {
+        SportsMatch.normal(c.name).replace(Regex("\\b(?:2160p|1080p|720p|576p|480p|uhd|fhd|hd|sd|hevc|h264)\\b"), "").trim()
+    }
+    private fun channelJson(c: Channel, matched: Boolean = false) = json("id" to c.id, "name" to c.name, "logo" to c.logo, "source" to c.source, "guideId" to c.guideId, "country" to c.country, "countryName" to countryName(c.country), "matched" to matched, "checked" to healthy[c.id]?.first, "working" to healthy[c.id]?.second, "error" to failures[c.id])
     fun channels(args: JSONObject): JSONObject {
         val dir = loadDirectory(); val e = args.optString("event").takeIf { it.isNotBlank() }?.let(::event)
         val matched = if (e == null) emptyList() else matches(e, dir)
-        val search = SportsMatch.normal(args.optString("query")); val matchedIds = matched.map { it.id }.toSet()
-        val all = (matched + dir.channels).distinctBy { it.id }.filter { search.isBlank() || SportsMatch.normal(it.name).contains(search) }
-        return json("event" to e, "channels" to JSONArray(all.take(400).map { channelJson(it, it.id in matchedIds) }), "matched" to matched.size, "count" to dir.channels.size, "updated" to dir.updated, "errors" to JSONArray(dir.errors), "guides" to dir.programmes.size)
+        val matchedIds = matched.map { it.id }.toSet(); val search = SportsMatch.normal(args.optString("query"))
+        val groups = dir.channels.groupBy(::channelKey).values.map { variants ->
+            val c = variants.firstOrNull { it.id in matchedIds } ?: variants.first()
+            channelJson(c, variants.any { it.id in matchedIds }).put("streams", variants.size).put("variants", JSONArray(variants.map { it.id }))
+        }.filter { search.isBlank() || SportsMatch.normal(it.optString("name") + " " + it.optString("countryName")).contains(search) }
+            .sortedWith(compareByDescending<JSONObject> { it.optBoolean("matched") }.thenBy { if(it.optString("country") == "GB") "" else it.optString("countryName") }.thenBy { it.optString("name") })
+        return json("event" to e, "channels" to JSONArray(groups), "matched" to groups.count { it.optBoolean("matched") }, "count" to groups.size, "streamCount" to dir.channels.size, "updated" to dir.updated, "errors" to JSONArray(dir.errors), "guides" to dir.programmes.size)
     }
     private fun validateUrl(url: String, local: Boolean) {
         val u = URI(url); require(u.scheme in listOf("http", "https") && !u.host.isNullOrBlank()) { "Unsupported channel address" }
@@ -246,7 +275,7 @@ class Sports(
             probes.newCall(b.build()).execute().use { r ->
                 if (r.code in 300..399) { target = URI(target).resolve(r.header("Location") ?: error("Missing channel redirect")).toString() }
                 else {
-                    check(r.isSuccessful) { "Channel returned ${r.code}" }; val input = r.body?.byteStream() ?: error("Empty channel")
+                    check(r.isSuccessful) { when(r.code) { 401,403 -> "The feed denied access (HTTP ${r.code})."; 404,410 -> "The feed is offline (HTTP ${r.code})."; else -> "The feed returned HTTP ${r.code}." } }; val input = r.body?.byteStream() ?: error("Empty channel")
                     val out = java.io.ByteArrayOutputStream(); val buffer = ByteArray(minOf(16384, count))
                     while (out.size() < count) { check(!cancelled()); val n = input.read(buffer, 0, minOf(buffer.size, count - out.size())); if (n < 0) break; out.write(buffer, 0, n) }
                     return target to out.toByteArray()
@@ -272,12 +301,15 @@ class Sports(
                     val ts = data.size > 376 && (0 until minOf(188, data.size - 376)).any { i -> data[i] == 0x47.toByte() && data[i + 188] == 0x47.toByte() && data[i + 376] == 0x47.toByte() }
                     val mp4 = data.take(256).toByteArray().toString(Charsets.ISO_8859_1).let { it.contains("ftyp") || it.contains("styp") || it.contains("moof") }
                     val good = ts || (!hls && mp4)
+                    if (!good) error(if (text.startsWith("<") || text.contains("<!doctype", true)) "The feed returned a webpage instead of video." else "The feed did not return supported video.")
+                    failures.remove(c.id)
                     if (good && hls && ts) hlsTs.add(c.id) else hlsTs.remove(c.id)
                     healthy[c.id] = clock() to good; return good
                 }
             }
-        } catch (_: Exception) {
+        } catch (error: Exception) {
             if (cancelled() || Thread.currentThread().isInterrupted) return false
+            failures[c.id] = error.message?.take(180) ?: "The feed could not be reached."
         }
         healthy[c.id] = clock() to false; return false
     }
@@ -292,8 +324,9 @@ class Sports(
         if (explicit.isBlank() && e != null) {
             require(e.optString("state") != "post" && (e.optBoolean("timeConfirmed", true) || e.optString("state") == "in") && clock() in (e.getLong("start") - 30 * 60_000)..(e.getLong("start") + 4 * 60 * 60_000)) { "This match is not live yet. You can view its channel listings now." }
         }
-        val candidates = if (explicit.isNotBlank()) dir.channels.filter { it.id == explicit } else if (e != null) matches(e, dir) else emptyList()
-        val usable = candidates.filter { it.id !in excluded && !(healthy[it.id]?.let { h -> !h.second && clock() - h.first < 60_000 } ?: false) }
+        val chosen = dir.channels.firstOrNull { it.id == explicit }
+        val candidates = if (explicit.isNotBlank()) chosen?.let { selected -> dir.channels.filter { channelKey(it) == channelKey(selected) } }.orEmpty() else if (e != null) matches(e, dir) else emptyList()
+        val usable = candidates.filter { it.id !in excluded && (explicit.isNotBlank() || !(healthy[it.id]?.let { h -> !h.second && clock() - h.first < 60_000 } ?: false)) }
         require(usable.isNotEmpty()) { if (explicit.isNotBlank()) "This channel is no longer available. Refresh channels." else "No channel guide confirms this match yet. Browse channels to check alternatives." }
         val completion = ExecutorCompletionService<Channel?>(probeWorkers)
         val futures = usable.take(12).map { c -> completion.submit(Callable { if (!cancelled() && checkChannel(c, cancelled)) c else null }) }
@@ -310,7 +343,7 @@ class Sports(
                     "name" to (if (explicit.isNotBlank() && e != null && (clock() < e.getLong("start") || e.optString("state") == "post")) "${winner.name} · Channel preview" else e?.let { "${it.getJSONObject("home").getString("short")} v ${it.getJSONObject("away").getString("short")} · ${winner.name}" } ?: winner.name),
                     "relay" to (winner.id in hlsTs), "agent" to winner.agent, "referrer" to winner.referrer, "automatic" to explicit.isBlank())
             }
-            error("No checked channel is playing right now. Try another channel or refresh the sources.")
+            error(if (explicit.isNotBlank()) "${chosen?.name ?: "This channel"}: ${failures[chosen?.id] ?: "No working feed is available right now."} Try Refresh channels or another channel." else "No working channel currently confirms this match. Open match channels to check alternatives.")
         } finally { futures.forEach { if (!it.isDone) it.cancel(true) } }
     }
 }

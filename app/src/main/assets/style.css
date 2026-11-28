@@ -195,3 +195,76 @@ select { padding:9px 16px; font-size:13px; max-width:180px; min-height:38px; } o
 .phone-remote .sports-filters{width:100%;max-width:100%;margin-left:0;margin-right:0;overflow-x:auto;contain:inline-size}
 .phone-remote .sports-filter-window{overflow:hidden;contain:paint;max-width:100%}
 @media(max-height:600px){body:not(.phone-remote) .sports-heading{margin:0 0 14px}body:not(.phone-remote) .sports-heading h1{font-size:32px;margin:5px 0}body:not(.phone-remote) .sports-heading p{font-size:12px}body:not(.phone-remote) .sports-filters{margin-bottom:12px}body:not(.phone-remote) .sports-match{padding:14px}body:not(.phone-remote) .sports-match-top{min-height:26px}body:not(.phone-remote) .sports-teams{min-height:96px}body:not(.phone-remote) .sports-match-bottom p{margin:10px 0 8px}}
+
+/* Sports is a fixed control deck with one compact, horizontally scrolling match row. */
+main.sports-page{overflow:hidden;padding-top:8px;padding-bottom:18px;scroll-padding:0}
+.sports-shell{height:100%;min-height:0;display:flex;flex-direction:column;gap:14px}
+.sports-page .sports-heading{flex-shrink:0;margin:0;display:flex;gap:12px;align-items:center}
+.sports-page .sports-heading h1{font-size:28px;line-height:1.15;margin:4px 0 0}
+.sports-page .sports-toolbar{flex-shrink:0;display:flex;flex-direction:column;gap:8px}
+.sports-page .sports-tools{display:flex;gap:8px;margin:0;justify-content:flex-start;min-width:0}
+.sports-page .sports-tools button{font-size:12px;max-width:260px;min-height:38px;padding:8px 15px;overflow:hidden;text-overflow:ellipsis}
+.sports-page .sports-tools .sports-team{max-width:240px;flex:0 1 auto}
+.sports-page .sports-tools #sportsAllChannels{flex-shrink:0}
+.sports-page .sports-filters{margin:0;max-width:100%;width:100%;padding:4px;gap:7px}
+.sports-page .sports-filter-window{overflow:hidden;max-width:100%;flex-shrink:0}
+.sports-page .sports-filters button{min-height:32px;padding:6px 14px;font-size:12px}
+.sports-match-section{display:flex;flex-direction:column;min-height:0;flex:1;gap:8px}
+.sports-page .sports-section-label{flex-shrink:0;margin:0;min-height:30px;gap:10px;align-items:center;flex-wrap:nowrap}
+.sports-page .sports-section-label h2{font-size:18px}.sports-page .sports-section-label>.small{font-size:11px;margin-right:auto}
+.sports-rail-controls{display:flex;gap:6px}.sports-rail-controls .icon-button{width:30px;height:30px;padding:7px;flex-shrink:0}.sports-rail-controls svg{width:16px;height:16px}
+#sportsFixtures{min-height:0;flex:1;overflow:hidden}
+.sports-page .sports-grid{display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;max-height:100%;width:100%;margin:0;padding:8px 5px 14px;scroll-padding-inline:5px;scroll-snap-type:x proximity;overscroll-behavior-x:contain}
+.sports-page .sports-match{flex:0 0 206px;min-width:0;padding:12px;border-radius:18px;scroll-snap-align:start;height:212px;display:flex;flex-direction:column;box-shadow:inset 0 1px #ffffff12}
+.sports-page .sports-match.is-live{border-color:#a5ebd8b0;box-shadow:inset 0 1px #ffffff25,0 0 16px #81dfbc14}
+.sports-page .sports-match-top{font-size:9px;min-height:25px;gap:5px}.sports-page .sports-match-top>span:first-child{max-width:58%}
+.sports-page .sports-status{white-space:nowrap;font-size:9px}
+.sports-page .sports-teams{min-height:78px;grid-template-columns:1fr 42px 1fr;gap:4px}
+.sports-page .sports-club{gap:6px}.sports-page .sports-club img{width:34px;height:34px}.sports-page .sports-club strong{font-size:11px;min-height:28px;line-height:1.2}
+.sports-page .sports-score{font-size:18px}.sports-page .sports-score small{font-size:9px;margin-top:3px}
+.sports-page .sports-match-bottom{display:flex;flex-direction:column;flex:1;justify-content:flex-end}
+.sports-page .sports-match-bottom p{margin:6px 0 3px;font-size:10px;min-height:13px;color:var(--mint);font-variant-numeric:tabular-nums}
+.sports-page .sports-match-bottom time{font-size:9px;color:var(--muted);margin-bottom:5px;min-height:12px}
+.sports-page .sports-watch{width:100%;font-size:11px;min-height:32px;padding:6px 8px;margin-top:5px}
+.sports-page .sports-footnote{flex-shrink:0;margin:0;font-size:10px;line-height:1.3}
+#sportsTeamResults{max-height:45vh;overflow-y:auto;padding:6px;scroll-padding:8px}.sports-country h3{font-size:13px;color:var(--mint);margin:22px 0 5px}.sports-country:first-child h3{margin-top:8px}
+.phone-remote main.sports-page{padding-bottom:calc(86px + env(safe-area-inset-bottom))}
+.phone-remote .sports-shell{gap:12px}.phone-remote .sports-page .sports-heading h1{font-size:24px}
+.phone-remote .sports-page .sports-tools{flex-wrap:wrap;gap:7px}.phone-remote .sports-page .sports-tools button{font-size:11px;min-height:36px;padding:7px 10px;max-width:100%;gap:6px}
+.phone-remote .sports-page .sports-tools .sports-league{max-width:100%}.phone-remote .sports-page .sports-tools .sports-team{flex:1;max-width:calc(100% - 100px)}
+.phone-remote .sports-page .sports-tools svg{width:16px;height:16px}.phone-remote .sports-page .sports-match{flex-basis:205px;height:214px}
+.phone-remote .sports-page .sports-section-label h2{font-size:17px}.phone-remote .sports-page .sports-section-label>.small{font-size:10px}.phone-remote .sports-rail-controls{display:none}
+.phone-remote.sports-open #remotePlayer{display:flex;align-items:center;gap:8px;padding:8px 12px;min-height:48px;max-width:600px}
+.phone-remote.sports-open #remotePlayer #remoteSeek,.phone-remote.sports-open #remotePlayer .remote-transport #remoteBack,.phone-remote.sports-open #remotePlayer .remote-transport #remoteForward{display:none}
+.phone-remote.sports-open #remotePlayer .remote-playing{flex:1;min-width:0;font-size:11px;margin:0}.phone-remote.sports-open #remotePlayer .remote-transport{display:flex;gap:6px;margin:0}.phone-remote.sports-open #remotePlayer .remote-transport button{width:32px;height:32px;min-height:0;padding:6px}
+.phone-remote.sports-open.has-player main.sports-page{padding-bottom:calc(144px + env(safe-area-inset-bottom))}
+@media(orientation:landscape) and (max-height:550px){
+ .phone-remote .sports-shell{display:grid;grid-template-columns:200px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:8px 18px}
+ .phone-remote .sports-page .sports-heading{grid-column:1;grid-row:1}.phone-remote .sports-page .sports-heading h1{font-size:20px}
+ .phone-remote .sports-page .sports-toolbar{grid-column:1;grid-row:2;gap:6px}.phone-remote .sports-page .sports-tools{gap:5px}.phone-remote .sports-page .sports-tools button{min-height:30px;font-size:10px;padding:5px 9px}.phone-remote .sports-page .sports-tools .sports-team{max-width:110px}
+ .phone-remote .sports-page .sports-filters{gap:5px;flex-wrap:wrap;overflow:visible;padding:3px}.phone-remote .sports-page .sports-filters button{min-height:29px;font-size:10px;padding:5px 9px}
+ .phone-remote .sports-match-section{grid-column:2;grid-row:1 / span 2;gap:2px}.phone-remote .sports-page .sports-section-label{min-height:20px}.phone-remote .sports-page .sports-section-label h2{font-size:15px}
+ .phone-remote .sports-page .sports-match{height:167px;flex-basis:188px;padding:9px}.phone-remote .sports-page .sports-match-top{min-height:19px;font-size:8px}.phone-remote .sports-page .sports-teams{min-height:57px}.phone-remote .sports-page .sports-club img{width:25px;height:25px}.phone-remote .sports-page .sports-club strong{font-size:10px;min-height:22px}.phone-remote .sports-page .sports-watch{min-height:29px;margin-top:3px}.phone-remote .sports-page .sports-match-bottom p{font-size:9px;margin:3px 0 1px}.phone-remote .sports-page .sports-match-bottom time{font-size:8px;margin-bottom:2px}
+ .phone-remote .sports-page .sports-footnote{display:none}.phone-remote main.sports-page{padding-top:6px}
+ .phone-remote.sports-open.has-player #remotePlayer{bottom:12px;left:18px;right:auto;width:200px;max-height:60px}.phone-remote.sports-open.has-player #remotePlayer .remote-playing{display:none}
+ .phone-remote.sports-open.has-player main.sports-page{padding-bottom:calc(86px + env(safe-area-inset-bottom))}
+}
+.phone-remote.sports-open #remoteChannels{width:auto!important;padding:6px 9px!important;font-size:11px}
+@media(orientation:landscape) and (max-height:550px){.phone-remote.sports-open.has-player nav{left:240px;right:14px;max-width:500px}}
+.sports-page .sports-shell{gap:10px}
+body:not(.phone-remote) .sports-page .sports-heading{margin:0}
+body:not(.phone-remote) .sports-page .sports-heading h1{font-size:26px;margin:3px 0}
+body:not(.phone-remote) .sports-page .sports-filters{margin:0}
+body:not(.phone-remote) .sports-page .sports-match{height:200px;padding:12px}
+.sports-page .sports-grid{height:100%;max-height:100%;align-items:flex-start}
+.sports-page .sports-tools button span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.phone-remote .sports-page .sports-tools .sports-league,.phone-remote .sports-page .sports-tools .sports-team{flex:1;max-width:none}
+@media(orientation:landscape) and (max-height:550px){.phone-remote .sports-page .sports-tools .sports-league{flex-basis:90px}.phone-remote .sports-page .sports-tools .sports-team{flex-basis:90px}}
+body:not(.phone-remote) .sports-page .sports-shell{gap:8px}
+.sports-page .sports-grid{padding-top:6px;padding-bottom:8px;scroll-padding-block:0}
+body:not(.phone-remote) .sports-page .sports-match-top{min-height:22px}
+body:not(.phone-remote) .sports-page .sports-teams{min-height:76px}
+body:not(.phone-remote) .sports-page .sports-match-bottom p{margin:5px 0 2px}
+.sports-page #sportsFixtures>.empty{height:100%;margin:0;padding:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.sports-page .empty>svg{display:none}.sports-page .empty h2{font-size:16px;margin:0}.sports-page .empty p{font-size:12px}.sports-page .empty button{min-height:32px;margin:0;padding:6px 14px;font-size:12px}
+.sports-page .sports-heading>div{min-width:0;max-width:100%}.sports-page .sports-heading h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}

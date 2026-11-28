@@ -5,6 +5,13 @@ import org.junit.Test
 
 class SportsMatchTest {
     private val kickoff = 1_800_000_000_000L
+    @Test fun europeanAndLowerLeagueClubAliasesMatchBothOpponents() {
+        fun match(text:String,a:String,b:String)=SportsMatch.programmeMatches(text,SportsMatch.names(a),SportsMatch.names(b),1_000_000,1_000_000,8_000_000)
+        assertTrue(match("Bayern München vs PSG","Bayern Munich","Paris Saint-Germain"))
+        assertTrue(match("QPR v West Brom","Queens Park Rangers","West Bromwich Albion"))
+        assertFalse(match("Bayern München vs Inter","Bayern Munich","Paris Saint-Germain"))
+    }
+
     @Test fun guideMustContainBothClubsIncludingCommonAliases() {
         val united = SportsMatch.names("Manchester United")
         val city = SportsMatch.names("Manchester City")
