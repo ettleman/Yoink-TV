@@ -24,7 +24,7 @@ class Sports(
     private val clock: () -> Long = System::currentTimeMillis,
     private val allowTestLocal: Boolean = false
 ) {
-    data class Source(val name: String, val url: String, val guide: String = "")
+    data class Source(val name: String, val url: String, val guide: String = "", val fallbackAsset: String = "")
     data class Channel(val id: String, val guideId: String, val name: String, val url: String, val logo: String, val source: String, val local: Boolean = false, val agent: String = "", val referrer: String = "", val country: String = "")
     data class Programme(val channel: String, val title: String, val start: Long, val stop: Long)
     private data class Directory(val channels: List<Channel>, val programmes: List<Programme>, val updated: Long, val errors: List<String>)
@@ -48,14 +48,15 @@ class Sports(
             "wal.1" to "Cymru Premier", "nir.1" to "Northern Irish Premiership", "eng.w.1" to "Women's Super League",
             "esp.1" to "La Liga", "ger.1" to "Bundesliga", "ita.1" to "Serie A", "fra.1" to "Ligue 1")
         val DEFAULT_SOURCES = listOf(
+            Source("Yoink checked alternatives", "https://raw.githubusercontent.com/ettleman/Yoink-TV/main/channels/football.m3u", fallbackAsset = "sports-football.m3u"),
             Source("Community sports", "https://iptv-org.github.io/iptv/categories/sports.m3u"),
-            Source("Verified public channels", "https://nexonic-technologies.github.io/nexonic-iptv/playlists/categories/sports.m3u"),
+            Source("Public channel directory", "https://nexonic-technologies.github.io/nexonic-iptv/playlists/categories/sports.m3u"),
             Source("Programme guide channels", "https://raw.githubusercontent.com/SPxMM3R1/lista-m3u/main/m3u.m3u", "https://raw.githubusercontent.com/SPxMM3R1/lista-m3u/main/epg.xml"))
-        private val sportsName = Regex("(?i)sport|espn|dazn|bein|setanta|arena|eurosport|premier|sky|tnt|nbc|usa network|bbc|itv|universo|peacock|football|futbol|futebol|soccer|canal|ziggo|eleven|fifa|red.?bull|uefa")
+        private val sportsName = Regex("(?i)sport|espn|dazn|bein|setanta|arena|eurosport|premier|sky|tnt|nbc|usa network|bbc|itv|universo|peacock|football|futbol|futebol|soccer|canal|ziggo|eleven|fifa|golazo|red.?bull|uefa")
         fun id(value: String) = MessageDigest.getInstance("SHA-256").digest(value.toByteArray()).take(12).joinToString("") { "%02x".format(it) }
     }
     private fun text(url: String, max: Int = 8 * 1024 * 1024): String {
-        client.newCall(Request.Builder().url(url).header("User-Agent", "YoinkTV/0.6").build()).execute().use { r ->
+        client.newCall(Request.Builder().url(url).header("User-Agent", "YoinkTV/0.7.1").build()).execute().use { r ->
             check(r.isSuccessful) { "Source returned ${r.code}" }
             val body = r.body ?: error("Empty source")
             require(body.contentLength() <= max) { "Source is too large" }
@@ -207,7 +208,7 @@ class Sports(
             val localChannels = mutableListOf<Channel>(); val localProgrammes = mutableListOf<Programme>(); val localErrors = mutableListOf<String>()
             try {
                 val file = File(files, "playlist-${id(source.url)}.m3u")
-                val body = runCatching { text(source.url).also { file.writeText(it) } }.getOrElse { e -> if (file.isFile && clock() - file.lastModified() < 24 * 60 * 60_000) { localErrors += "${source.name}: using saved channels"; file.readText() } else throw e }
+                val body = runCatching { text(source.url).also { file.writeText(it) } }.getOrElse { e -> if (file.isFile && clock() - file.lastModified() < 24 * 60 * 60_000) { localErrors += "${source.name}: using saved channels"; file.readText() } else if (source.fallbackAsset.isNotBlank()) app.assets.open(source.fallbackAsset).bufferedReader().use { it.readText() } else throw e }
                 localChannels += parsePlaylist(body, source.name, false)
                 val guide = source.guide.ifBlank { attr(body.lineSequence().firstOrNull().orEmpty(), "x-tvg-url").split(',').firstOrNull().orEmpty() }
                 if (guide.startsWith("https://") || allowTestLocal && guide.startsWith("http://")) runCatching { validateUrl(guide, false); localProgrammes += parseGuide(text(guide, 10 * 1024 * 1024)) }.onFailure { localErrors += "${source.name}: programme guide unavailable" }
@@ -256,7 +257,7 @@ class Sports(
         val matched = if (e == null) emptyList() else matches(e, dir)
         val matchedIds = matched.map { it.id }.toSet(); val search = SportsMatch.normal(args.optString("query"))
         val groups = dir.channels.groupBy(::channelKey).values.map { variants ->
-            val c = variants.firstOrNull { it.id in matchedIds } ?: variants.first()
+            val c = variants.firstOrNull { healthy[it.id]?.second == true && it.id in matchedIds } ?: variants.firstOrNull { healthy[it.id]?.second == true } ?: variants.firstOrNull { it.id in matchedIds } ?: variants.first()
             channelJson(c, variants.any { it.id in matchedIds }).put("streams", variants.size).put("variants", JSONArray(variants.map { it.id }))
         }.filter { search.isBlank() || SportsMatch.normal(it.optString("name") + " " + it.optString("countryName")).contains(search) }
             .sortedWith(compareByDescending<JSONObject> { it.optBoolean("matched") }.thenBy { if(it.optString("country") == "GB") "" else it.optString("countryName") }.thenBy { it.optString("name") })
@@ -292,11 +293,8 @@ class Sports(
                 val text = data.toString(Charsets.UTF_8).trimStart('\uFEFF', ' ', '\n', '\r')
                 if (text.startsWith("#EXTM3U")) {
                     hls = true
-                    HlsPlaylist.parse(base, text)
-                    if (text.contains("#EXT-X-KEY:") && Regex("METHOD=(?!NONE)[A-Z0-9-]+").containsMatchIn(text)) error("Protected stream needs its broadcaster app")
-                    val map = Regex("#EXT-X-MAP:.*?URI=\"([^\"]+)\"").find(text)?.groupValues?.get(1)
-                    val next = text.lineSequence().firstOrNull { it.isNotBlank() && !it.startsWith('#') } ?: map ?: error("Empty channel playlist")
-                    target = URI(base).resolve(next.trim()).toString()
+                    val playlist = HlsPlaylist.parse(base, text)
+                    target = playlist.variant ?: playlist.segments.first().url
                 } else {
                     val ts = data.size > 376 && (0 until minOf(188, data.size - 376)).any { i -> data[i] == 0x47.toByte() && data[i + 188] == 0x47.toByte() && data[i + 376] == 0x47.toByte() }
                     val mp4 = data.take(256).toByteArray().toString(Charsets.ISO_8859_1).let { it.contains("ftyp") || it.contains("styp") || it.contains("moof") }

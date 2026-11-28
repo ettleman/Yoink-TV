@@ -31,3 +31,5 @@ The AirPlay receiver corresponding source, dependency commits, local replacement
 Fixtures, scores, club names and crests are retrieved at runtime from [ESPN](https://www.espn.com/soccer/) through its public soccer endpoints at `https://site.api.espn.com/apis/site/v2/sports/soccer`. These endpoints are undocumented; no fixture database or artwork is bundled. ESPN and club marks remain their respective owners’ property.
 
 The default channel directory reads runtime listings from [iptv-org](https://github.com/iptv-org/iptv), [Nexonic IPTV](https://github.com/nexonic-technologies/nexonic-iptv) and the [SPxMM3R1 collection and XMLTV guide](https://github.com/SPxMM3R1/lista-m3u). Yoink does not host their streams, include channel media in its installer or guarantee availability or rights in any region. Users may also import their own M3U/XMLTV sources.
+
+The curated alternative list and dated per-link audit are documented in [channels/README.md](channels/README.md). Candidate indexes are recorded in `channels/verification.json`; URLs are not described as broadcaster-approved merely because they are publicly listed.

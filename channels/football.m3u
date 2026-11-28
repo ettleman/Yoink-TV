@@ -1,0 +1,43 @@
+#EXTM3U
+# Yoink channel alternatives checked on a physical TCL Fire OS TV, 2026-11-28.
+# These are distinct regional services. Availability can change; each play is checked again.
+#EXTINF:-1 tvg-id="SkySportsPremierLeague.uk" tvg-country="GB" group-title="Football",Sky Sports Premier League
+http://stream.bottledesk.net/p/AAxBRQEBc2c/index.m3u8
+#EXTINF:-1 tvg-id="TNTSports1.uk" tvg-country="GB" group-title="Football",TNT Sports 1
+#EXTVLCOPT:http-user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36
+https://bl.rutube.ru/livestream/3aa782bace452e7c4b9f81d767512147/index.m3u8?s=C2BobEV8X6MuBKOQ9csaGA&e=2095854004&scheme=https
+#EXTINF:-1 tvg-id="beINSPORTSXTRA.us" tvg-country="US" group-title="Football",beIN SPORTS XTRA
+https://amg01334-beinsportsllc-beinxtra-localnow-kcy6r.amagi.tv/playlist.m3u8
+#EXTINF:-1 tvg-id="NBCSportsNOW.us" tvg-country="US" group-title="Football",NBC Sports NOW
+https://xumo-xumoent-vc-122-sjv70.fast.nbcuni.com/live/master.m3u8
+#EXTINF:-1 tvg-id="beINSPORTSXTRA.us" tvg-country="US" group-title="Football",beIN SPORTS XTRA
+https://d9ssxzmclhfo4.cloudfront.net/bein_sports.m3u8
+#EXTINF:-1 tvg-id="beINSPORTSXTRA.us" tvg-country="US" group-title="Football",beIN SPORTS XTRA
+https://bein-xtra-bein.amagi.tv/playlist.m3u8
+#EXTINF:-1 tvg-id="beINSPORTSXTRAenEspanol.us" tvg-country="US" group-title="Football",beIN SPORTS XTRA en Español
+https://dc1644a9jazgj.cloudfront.net/beIN_Sports_Xtra_Espanol.m3u8
+#EXTINF:-1 tvg-id="beINSPORTSXTRA.us" tvg-country="US" group-title="Football",beIN SPORTS XTRA
+https://bein-beinxtrasports-firetv.amagi.tv/playlist.m3u8
+#EXTINF:-1 tvg-id="beINSPORTSXTRA.us" tvg-country="US" group-title="Football",beIN SPORTS XTRA
+https://bein-xtra-xumo.amagi.tv/playlist.m3u8
+#EXTINF:-1 tvg-id="beINSPORTSXTRAenEspanol.us" tvg-country="US" group-title="Football",beIN SPORTS XTRA en Español
+https://bein-esp-xumo.amagi.tv/playlist.m3u8
+#EXTINF:-1 tvg-id="SkySportsAction.uk" tvg-country="GB" group-title="Football",Sky Sports Action
+http://stream.bottledesk.net/p/AQNASgYGemc/index.m3u8
+#EXTINF:-1 tvg-id="SkySportsF1.uk" tvg-country="GB" group-title="Football",Sky Sports F1
+http://stream.bottledesk.net/p/AwZGQwwEZA/index.m3u8
+#EXTINF:-1 tvg-id="SkySportsCricket.uk" tvg-country="GB" group-title="Football",Sky Sports Cricket
+#EXTVLCOPT:http-user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36
+https://bl.rutube.ru/livestream/7c13a51576b9ff2601f08f5d57dd5169/index.m3u8?s=fnlSihrF3LdebjZ8uaZqgQ&e=2095854004&scheme=https
+#EXTINF:-1 tvg-id="SkySportsGolf.uk" tvg-country="GB" group-title="Football",Sky Sports Golf
+#EXTVLCOPT:http-user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36
+https://bl.rutube.ru/livestream/a7a17d6b994f02a80aebd69435266b58/index.m3u8?s=JLMj16TGF6WbmOQXKOxOvw&e=2095854004&scheme=https
+#EXTINF:-1 tvg-id="SkySportsPremierLeague.uk" tvg-country="GB" group-title="Football",Sky Sports Premier League
+#EXTVLCOPT:http-user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36
+https://bl.rutube.ru/livestream/e5bacac3b8e730791d4cab20ae81cd8f/index.m3u8?s=br-tIiYuYS9zWK2gzP8PmA&e=2095854005&scheme=https
+#EXTINF:-1 tvg-id="SkySportsRacing.uk" tvg-country="GB" group-title="Football",Sky Sports Racing
+#EXTVLCOPT:http-user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36
+https://bl.rutube.ru/livestream/362d68a2d5d5b48dbf23522573e64d57/index.m3u8?s=4v95hLHv4xh4SH1ajVuhNg&e=2095854005&scheme=https
+#EXTINF:-1 tvg-id="SkySportsTennis.uk" tvg-country="GB" group-title="Football",Sky Sports Tennis
+#EXTVLCOPT:http-user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36
+https://bl.rutube.ru/livestream/5f5dc9d64b43dfc740e92f2bdf2b0d38/index.m3u8?s=h0T9D2eL-szjA3bXeL_SoA&e=2095854005&scheme=https

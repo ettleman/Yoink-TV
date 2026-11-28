@@ -1,6 +1,18 @@
-# TV build verification — 0.7.0
+# TV build verification — 0.7.1
 
-## Sports navigation and expanded football (0.7.0)
+## Channel replacement audit (0.7.1)
+
+An audit of over 400 publicly listed candidate URLs on 28 November 2026 checked the existing Sky/TNT/CBS/beIN entries plus additional candidate indexes. HTTP 200 did not count as success: probes followed playlists and checked bounded actual media samples. URLs containing exposed provider accounts were discarded. The opt-in native audit then tested actual decoded video/audio on the physical TCL.
+
+Seventeen alternatives across eleven logical channels passed at least 12 seconds after decoded picture/audio began, with ongoing frame advancement: Sky Sports Premier League (two links), Action, F1, Cricket, Golf, Racing, Tennis; TNT Sports 1; beIN SPORTS XTRA and XTRA en Español; NBC Sports NOW. See `channels/verification.json` for hashes, timestamps, candidate indexes and startup measurements. An initial test-only null-stats error on Action was corrected and the focused Action/F1 retry passed; this was not classified as a bad channel.
+
+The app now loads a curated supplement first, has an identical bundled fallback and groups equivalent links by real channel/country. It never substitutes a different regional Sky/TNT feed or a free companion channel under a premium channel's name. A successful link is preferred as the representative after checking. Each Play still probes the source afresh.
+
+A compatibility bug rejected any HLS `EXT-X-MEDIA` URI, including optional subtitle renditions. Only separate audio/video renditions are now rejected; optional subtitles do not prevent muxed picture/audio playing. A unit regression covers this and bounded variant selection up to 1080p / 6 Mb/s; preflight follows the same selected variant that the relay plays. Fifteen unit tests and Android lint pass. The final signed build also passed SportsTest and HlsRelayTest together on the TV (29.511 seconds), covering same-game switching, backup/cancellation and sustained decoded output through sequence jumps. External subtitle playlists are not currently relayed; embedded captions remain. Encrypted/fMP4/byte-range HLS limitations are unchanged.
+
+No usable replacement was verified for Sky Main Event/Football, TNT 2–4, CBS Sports Network/Golazo or premium beIN channels. CBS official Golazo/HQ URLs returned HTTP 403 on the TV. These gaps remain explicit, and free XTRA/NOW services are not presented as equivalent premium coverage. Native decoding tests and short samples cannot guarantee future availability, channel identity or match-length stability; regular-app checks are reported separately when observed. On the final 0.7.1 regular app, Sky Premier League, TNT 1, Sky Action/F1, beIN XTRA and NBC Sports NOW opened with advancing playback clocks and audio tracks. The TCL screen-capture path omitted native hardware video; the user directly confirmed picture and sound for Sky Premier League on the actual television. Screenshots are not used as visual identity proof for the other feeds.
+
+## Previous Sports navigation and expanded football (0.7.0)
 
 Sports now uses a compact horizontal match row with a fixed control deck and no vertical page scrolling. WebKit checks cover complete card visibility, independent horizontal movement, D-pad Left/Right between cards, Up to fixed filters/Down back to the remembered card, live Watch Now, ticking countdowns, league/team selection, country groups and unrestricted channel browsing. Portrait 320×690, 390×844, 430×932 and landscape 852×393 pass, including active phone playback controls. Existing TV navigation and phone remote regressions pass.
 
