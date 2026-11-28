@@ -8,7 +8,7 @@ const now=Date.now(),team=(id,name)=>({id,name,short:name,logo:`https://a.espncd
 const teams=[team('359','Arsenal'),team('363','Chelsea'),team('382','Manchester City'),team('331','Brighton & Hove Albion')];
 const event=(id,home,away,state,start,competition='English Premier League')=>({id,home,away,state,start,date:new Date(start).toISOString(),competition,homeScore:'1',awayScore:'0',clock:"23'",status:'Live',matchedChannels:2});
 const leagues=[{id:'eng.1',name:'Premier League'},{id:'eng.2',name:'Championship'},{id:'esp.1',name:'La Liga'},{id:'ger.1',name:'Bundesliga'},{id:'ita.1',name:'Serie A'},{id:'fra.1',name:'Ligue 1'}];
-const live=event('10001',teams[0],teams[1],'in',now-60000),future=event('10002',teams[0],teams[2],'pre',now+2*86400000,'UEFA Champions League');
+const live={...event('10001',teams[0],teams[1],'in',now-60000),broadcasts:[{name:'Paramount+',region:'us',language:'en'}]},future=event('10002',teams[0],teams[2],'pre',now+2*86400000,'UEFA Champions League');
 let remotePlayback=false;
 let prefs={},playCount=0,delay=0,generation=0,refreshed=0,fail=false;
 const state=()=>({favorites:{},episodeSaves:{},seen:{},progress:{},transfers:[],settings:{},playlists:[],carousels:[],sportsPreferences:prefs});
@@ -20,7 +20,7 @@ async function api(method,args={}){
  if(method==='sportsTeams')return {teams:teams.map(t=>({...t,league:'eng.1'})),unavailable:[]};
  if(method==='sportsBoard')return {leagues,league:args.league||'eng.1',teams,events:args.view==='upcoming'?[live,future,...Array.from({length:12},(_,i)=>({...future,id:'20'+i}))]:[live,...Array.from({length:10},(_,i)=>({...future,id:'30'+i}))],team:args.team||'',view:args.view,warnings:[],stale:false,channelCount:20,guideReady:true};
  if(method==='sportsPreferences'){prefs={team:args.team,league:args.league};return prefs;}
- if(method==='sportsChannels')return {event:args.event?live:null,channels:[{id:'good',name:'Match channel',country:'GB',countryName:'United Kingdom',source:'Generated fixture',matched:!!args.event},{id:'other',name:'Other sports channel',country:'ES',countryName:'Spain',source:'Generated fixture',matched:false}],matched:args.event?1:0,count:2,updated:now,guides:4,errors:[]};
+ if(method==='sportsChannels')return {event:args.event?live:null,channels:[{id:'good',name:'Match channel',country:'GB',countryName:'United Kingdom',languageName:'English',source:'Generated fixture',matched:!!args.event},{id:'other',name:'Other sports channel',country:'ES',countryName:'Spain',languageName:'Spanish',source:'Generated fixture',matched:false}],matched:args.event?1:0,count:2,updated:now,guides:4,errors:[]};
  if(method==='sportsRefresh'){refreshed++;return {ok:true};}
  if(method==='cancelPlay'){generation++;return {ok:true};}
  if(method==='sportsPlay'){const token=++generation;if(delay)await new Promise(r=>setTimeout(r,delay));if(token!==generation)return {ok:false};if(fail)throw Error('No checked channel is playing right now.');playCount++;return {ok:true,channel:{name:'Match channel'}};}
@@ -57,7 +57,9 @@ try{
  await page.locator('#sportsLeague').click();await page.getByRole('button',{name:'La Liga',exact:true}).click();assert.equal(prefs.league,'esp.1');
  await page.evaluate(()=>sportsChannels('10001'));await page.waitForFunction(()=>document.activeElement.closest('.sports-channel')?.textContent.includes('Match channel'));
  assert.match(await page.locator('#sportsChannelResults').innerText(),/programme unconfirmed/);
+ assert.match(await page.locator('#drawer').innerText(),/Paramount\+/);assert.match(await page.locator('#drawer').innerText(),/not a verified playable channel/);
  await page.keyboard.press('Escape');await page.locator('#sportsAllChannels').click();await page.getByRole('heading',{name:'Channels by country'}).waitFor();assert.match(await page.locator('#sportsChannelResults').innerText(),/United Kingdom/);assert.match(await page.locator('#sportsChannelResults').innerText(),/Spain/);
+ await page.locator('#sportsChannelSearch').fill('Spanish');assert.equal(await page.locator('.sports-channel').count(),1);assert.match(await page.locator('#sportsChannelResults').innerText(),/Spanish · Spain/);await page.locator('#sportsChannelSearch').fill('');
  await page.getByRole('button',{name:'Refresh channels',exact:true}).click();await page.locator('#sportsChannelSearch').waitFor();assert.equal(refreshed,1);
  await page.keyboard.press('Escape');
  await page.evaluate(()=>{sportsView='today';return navigate('sports');});await page.waitForFunction(()=>document.activeElement.dataset.key==='sports-match-10001');

@@ -72,7 +72,7 @@
     "candidateSource": "iptv-org"
   },
   {
-    "channel": "beIN SPORTS XTRA en Espa\u00f1ol",
+    "channel": "beIN SPORTS XTRA en Español",
     "guideId": "beINSPORTSXTRAenEspanol.us",
     "country": "US",
     "streamId": "6ae7fe147f9e5382ae798689",
@@ -108,7 +108,7 @@
     "candidateSource": "iptv-org API"
   },
   {
-    "channel": "beIN SPORTS XTRA en Espa\u00f1ol",
+    "channel": "beIN SPORTS XTRA en Español",
     "guideId": "beINSPORTSXTRAenEspanol.us",
     "country": "US",
     "streamId": "7c79d6813c727b2298c3f02a",
@@ -202,5 +202,311 @@
     "minimumDecodedSeconds": 12,
     "startupMs": 4310,
     "candidateSource": "https://raw.githubusercontent.com/Dimonovich/TV/4c0c2bb6067b97d4f5ea4f8e769ddbaaf8dda2a3/.m3u"
+  },
+  {
+    "channel": "DAZN 3 (Portugal)",
+    "guideId": "DAZN3.uk@Portugal",
+    "country": "PT",
+    "listedLanguages": [
+      "Portuguese"
+    ],
+    "streamId": "0c8667adfd173e74c1666071",
+    "checked": "2026-11-28",
+    "decodedVideo": true,
+    "decodedAudio": true,
+    "minimumDecodedSeconds": 12,
+    "startupMs": 3565,
+    "candidateSource": "https://iptv-org.github.io/api/streams.json",
+    "identityNote": "Identity/languages from the public directory; hardware video is not visible in TV screenshots."
+  },
+  {
+    "channel": "DAZN F1 (Spain)",
+    "guideId": "DAZNF1.uk@Spain",
+    "country": "ES",
+    "listedLanguages": [
+      "Spanish"
+    ],
+    "streamId": "48ae0b002201cb0beea9ea0a",
+    "checked": "2026-11-28",
+    "decodedVideo": true,
+    "decodedAudio": true,
+    "minimumDecodedSeconds": 12,
+    "startupMs": 7008,
+    "candidateSource": "https://iptv-org.github.io/api/streams.json",
+    "identityNote": "Identity/languages from the public directory; hardware video is not visible in TV screenshots."
+  },
+  {
+    "channel": "ESPN Premium",
+    "guideId": "ESPNPremium.ar@SD",
+    "country": "AR",
+    "listedLanguages": [
+      "Spanish"
+    ],
+    "streamId": "bfd49f284316cf24b1d4b7c7",
+    "checked": "2026-11-28",
+    "decodedVideo": true,
+    "decodedAudio": true,
+    "minimumDecodedSeconds": 12,
+    "startupMs": 4001,
+    "candidateSource": "https://iptv-org.github.io/api/streams.json",
+    "identityNote": "Identity/languages from the public directory; hardware video is not visible in TV screenshots."
+  },
+  {
+    "channel": "TNT Sports",
+    "guideId": "TNTSports.ar@SD",
+    "country": "AR",
+    "listedLanguages": [
+      "Spanish"
+    ],
+    "streamId": "84ba9a2c236db1e97be8a8ad",
+    "checked": "2026-11-28",
+    "decodedVideo": true,
+    "decodedAudio": true,
+    "minimumDecodedSeconds": 12,
+    "startupMs": 9563,
+    "candidateSource": "https://iptv-org.github.io/api/streams.json",
+    "identityNote": "Identity/languages from the public directory; hardware video is not visible in TV screenshots."
+  },
+  {
+    "channel": "Sport TV",
+    "guideId": "SportTV.by@SD",
+    "country": "BY",
+    "listedLanguages": [
+      "Belarusian"
+    ],
+    "streamId": "dc215ff0af35afc4f9db07cf",
+    "checked": "2026-11-28",
+    "decodedVideo": true,
+    "decodedAudio": true,
+    "minimumDecodedSeconds": 12,
+    "startupMs": 2270,
+    "candidateSource": "https://iptv-org.github.io/api/streams.json",
+    "identityNote": "Identity/languages from the public directory; hardware video is not visible in TV screenshots."
+  },
+  {
+    "channel": "ESPN",
+    "guideId": "ESPN.br@SD",
+    "country": "BR",
+    "listedLanguages": [
+      "Portuguese"
+    ],
+    "streamId": "735460eb80bf663450258ef7",
+    "checked": "2026-11-28",
+    "decodedVideo": true,
+    "decodedAudio": true,
+    "minimumDecodedSeconds": 12,
+    "startupMs": 7058,
+    "candidateSource": "https://iptv-org.github.io/api/streams.json",
+    "identityNote": "Identity/languages from the public directory; hardware video is not visible in TV screenshots."
+  },
+  {
+    "channel": "TNT Sports",
+    "guideId": "TNTSports.cl@SD",
+    "country": "CL",
+    "listedLanguages": [
+      "Spanish"
+    ],
+    "streamId": "e549a0072674a2b7a67c5be6",
+    "checked": "2026-11-28",
+    "decodedVideo": true,
+    "decodedAudio": true,
+    "minimumDecodedSeconds": 12,
+    "startupMs": 5606,
+    "candidateSource": "https://iptv-org.github.io/api/streams.json",
+    "identityNote": "Identity/languages from the public directory; hardware video is not visible in TV screenshots."
+  },
+  {
+    "channel": "TNT Sports Premium (ArgentinaHD)",
+    "guideId": "TNTSportsPremium.cl@ArgentinaHD",
+    "country": "AR",
+    "listedLanguages": [
+      "Spanish"
+    ],
+    "streamId": "8bf6ac528c4fbdb7ea5dfd39",
+    "checked": "2026-11-28",
+    "decodedVideo": true,
+    "decodedAudio": true,
+    "minimumDecodedSeconds": 12,
+    "startupMs": 7274,
+    "candidateSource": "https://iptv-org.github.io/api/streams.json",
+    "identityNote": "Identity/languages from the public directory; hardware video is not visible in TV screenshots."
+  },
+  {
+    "channel": "Setanta Sports 3",
+    "guideId": "SetantaSports3.ge@SD",
+    "country": "GE",
+    "listedLanguages": [
+      "Georgian"
+    ],
+    "streamId": "1f0e81f2787064e8a730fd7b",
+    "checked": "2026-11-28",
+    "decodedVideo": true,
+    "decodedAudio": true,
+    "minimumDecodedSeconds": 12,
+    "startupMs": 2825,
+    "candidateSource": "https://iptv-org.github.io/api/streams.json",
+    "identityNote": "Identity/languages from the public directory; hardware video is not visible in TV screenshots."
+  },
+  {
+    "channel": "Setanta Sports+ Georgia",
+    "guideId": "SetantaSportsPlusGeorgia.ge@SD",
+    "country": "GE",
+    "listedLanguages": [
+      "English",
+      "Georgian"
+    ],
+    "streamId": "7b62c7cbf3bf1225c6ad202e",
+    "checked": "2026-11-28",
+    "decodedVideo": true,
+    "decodedAudio": true,
+    "minimumDecodedSeconds": 12,
+    "startupMs": 2691,
+    "candidateSource": "https://iptv-org.github.io/api/streams.json",
+    "identityNote": "Identity/languages from the public directory; hardware video is not visible in TV screenshots."
+  },
+  {
+    "channel": "Sky Sports 1",
+    "guideId": "SkySports1.mx@SD",
+    "country": "MX",
+    "listedLanguages": [
+      "Spanish"
+    ],
+    "streamId": "2db8cd1f692c2881978914d2",
+    "checked": "2026-11-28",
+    "decodedVideo": true,
+    "decodedAudio": true,
+    "minimumDecodedSeconds": 12,
+    "startupMs": 4279,
+    "candidateSource": "https://iptv-org.github.io/api/streams.json",
+    "identityNote": "Identity/languages from the public directory; hardware video is not visible in TV screenshots."
+  },
+  {
+    "channel": "Eleven Sports 2",
+    "guideId": "ElevenSports2.pl@SD",
+    "country": "PL",
+    "listedLanguages": [
+      "English"
+    ],
+    "streamId": "19372a90b68f65fab8202e04",
+    "checked": "2026-11-28",
+    "decodedVideo": true,
+    "decodedAudio": true,
+    "minimumDecodedSeconds": 12,
+    "startupMs": 7977,
+    "candidateSource": "https://iptv-org.github.io/api/streams.json",
+    "identityNote": "Identity/languages from the public directory; hardware video is not visible in TV screenshots."
+  },
+  {
+    "channel": "Arena Sport 1",
+    "guideId": "ArenaSport1.sk@SD",
+    "country": "SK",
+    "listedLanguages": [
+      "Czech",
+      "Slovak"
+    ],
+    "streamId": "e9999dab9c7ec91b71cfc533",
+    "checked": "2026-11-28",
+    "decodedVideo": true,
+    "decodedAudio": true,
+    "minimumDecodedSeconds": 12,
+    "startupMs": 2422,
+    "candidateSource": "https://iptv-org.github.io/api/streams.json",
+    "identityNote": "Identity/languages from the public directory; hardware video is not visible in TV screenshots."
+  },
+  {
+    "channel": "Arena Sport 2",
+    "guideId": "ArenaSport2.sk@SD",
+    "country": "SK",
+    "listedLanguages": [
+      "Slovak"
+    ],
+    "streamId": "b1605f5f6baf5599a349ab0f",
+    "checked": "2026-11-28",
+    "decodedVideo": true,
+    "decodedAudio": true,
+    "minimumDecodedSeconds": 12,
+    "startupMs": 2222,
+    "candidateSource": "https://iptv-org.github.io/api/streams.json",
+    "identityNote": "Identity/languages from the public directory; hardware video is not visible in TV screenshots."
+  },
+  {
+    "channel": "Canal+ Sport 2 SK",
+    "guideId": "CanalPlusSport2SK.sk@SD",
+    "country": "SK",
+    "listedLanguages": [
+      "Slovak"
+    ],
+    "streamId": "61a4d9d19ee58aec433d79df",
+    "checked": "2026-11-28",
+    "decodedVideo": true,
+    "decodedAudio": true,
+    "minimumDecodedSeconds": 12,
+    "startupMs": 2455,
+    "candidateSource": "https://iptv-org.github.io/api/streams.json",
+    "identityNote": "Identity/languages from the public directory; hardware video is not visible in TV screenshots."
+  },
+  {
+    "channel": "Canal+ Sport SK",
+    "guideId": "CanalPlusSportSK.sk@SD",
+    "country": "SK",
+    "listedLanguages": [
+      "Slovak"
+    ],
+    "streamId": "9dd4b368faf3aa7147486a7a",
+    "checked": "2026-11-28",
+    "decodedVideo": true,
+    "decodedAudio": true,
+    "minimumDecodedSeconds": 12,
+    "startupMs": 2499,
+    "candidateSource": "https://iptv-org.github.io/api/streams.json",
+    "identityNote": "Identity/languages from the public directory; hardware video is not visible in TV screenshots."
+  },
+  {
+    "channel": "ESPN 2 Latin America (Colombia)",
+    "guideId": "ESPN2LatinAmerica.us@Colombia",
+    "country": "CO",
+    "listedLanguages": [
+      "Spanish"
+    ],
+    "streamId": "b56102e208dbe88fe8265dcb",
+    "checked": "2026-11-28",
+    "decodedVideo": true,
+    "decodedAudio": true,
+    "minimumDecodedSeconds": 12,
+    "startupMs": 7678,
+    "candidateSource": "https://iptv-org.github.io/api/streams.json",
+    "identityNote": "Identity/languages from the public directory; hardware video is not visible in TV screenshots."
+  },
+  {
+    "channel": "ESPN 5 Latin America (South)",
+    "guideId": "ESPN5LatinAmerica.us@South",
+    "country": "US",
+    "listedLanguages": [
+      "Spanish"
+    ],
+    "streamId": "ee855715ac7a5a352733c9af",
+    "checked": "2026-11-28",
+    "decodedVideo": true,
+    "decodedAudio": true,
+    "minimumDecodedSeconds": 12,
+    "startupMs": 4643,
+    "candidateSource": "https://iptv-org.github.io/api/streams.json",
+    "identityNote": "Identity/languages from the public directory; hardware video is not visible in TV screenshots."
+  },
+  {
+    "channel": "ESPN Latin America (Colombia)",
+    "guideId": "ESPNLatinAmerica.us@Colombia",
+    "country": "CO",
+    "listedLanguages": [
+      "Spanish"
+    ],
+    "streamId": "f4d37acb3ffe9862a1f01c3f",
+    "checked": "2026-11-28",
+    "decodedVideo": true,
+    "decodedAudio": true,
+    "minimumDecodedSeconds": 12,
+    "startupMs": 5620,
+    "candidateSource": "https://iptv-org.github.io/api/streams.json",
+    "identityNote": "Identity/languages from the public directory; hardware video is not visible in TV screenshots."
   }
 ]

@@ -1,0 +1,3015 @@
+{
+  "checkedAt": 1795876751038,
+  "fixtures": [
+    {
+      "id": "401884718",
+      "name": "SC Paderborn 07 at Bayern Munich",
+      "start": 1796412600000,
+      "league": "ger.1",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401889178",
+      "name": "Aldershot Town at AFC Fylde",
+      "start": 1795869000000,
+      "league": "eng.5",
+      "state": "in",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401889177",
+      "name": "Barrow at Woking",
+      "start": 1795869000000,
+      "league": "eng.5",
+      "state": "in",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401889415",
+      "name": "Solihull Moors at AFC Hornchurch",
+      "start": 1795878000000,
+      "league": "eng.5",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401889176",
+      "name": "Worthing at Altrincham",
+      "start": 1795878000000,
+      "league": "eng.5",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401889175",
+      "name": "Gateshead at Boreham Wood",
+      "start": 1795878000000,
+      "league": "eng.5",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401889174",
+      "name": "Kidderminster Harriers at Boston United",
+      "start": 1795878000000,
+      "league": "eng.5",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401889173",
+      "name": "Sutton United at Carlisle United",
+      "start": 1795878000000,
+      "league": "eng.5",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401889172",
+      "name": "FC Halifax Town at Eastleigh",
+      "start": 1795878000000,
+      "league": "eng.5",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401889171",
+      "name": "Tamworth at Forest Green Rovers",
+      "start": 1795878000000,
+      "league": "eng.5",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401889170",
+      "name": "Yeovil Town at Harrogate Town",
+      "start": 1795878000000,
+      "league": "eng.5",
+      "state": "post",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401889169",
+      "name": "Southend United at Hartlepool United",
+      "start": 1795887000000,
+      "league": "eng.5",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401880128",
+      "name": "Cardiff City at Swansea City",
+      "start": 1795953600000,
+      "league": "eng.2",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "Paramount+",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 2,
+      "reachableChannels": 1,
+      "channels": [
+        {
+          "id": "f4d37acb3ffe9862a1f01c3f",
+          "name": "ESPN Latin America (Colombia)",
+          "logo": "",
+          "source": "Yoink checked alternatives",
+          "guideId": "ESPNLatinAmerica.us@Colombia",
+          "country": "CO",
+          "countryName": "Colombia",
+          "languages": [
+            "Spanish"
+          ],
+          "languageName": "Spanish",
+          "matched": true,
+          "checked": 1795876721612,
+          "working": true,
+          "error": null,
+          "streams": 2,
+          "reachable": true
+        },
+        {
+          "id": "bb1d0d24287d61c6ae244977",
+          "name": "Sky Sports Main Event",
+          "logo": "https://raw.githubusercontent.com/SPxMM3R1/lista-m3u/main/logos/sky-sports-main-event-uhd.png",
+          "source": "Programme guide channels",
+          "guideId": "SkySportsMainEventUHD.uk",
+          "country": "GB",
+          "countryName": "United Kingdom",
+          "languages": [],
+          "languageName": "Language unknown",
+          "matched": true,
+          "checked": 1795876724930,
+          "working": false,
+          "error": "The feed returned a webpage instead of video.",
+          "streams": 1,
+          "reachable": false
+        }
+      ]
+    },
+    {
+      "id": "401880135",
+      "name": "Charlton Athletic at Blackburn Rovers",
+      "start": 1795869000000,
+      "league": "eng.2",
+      "state": "in",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401880133",
+      "name": "Wolverhampton Wanderers at Lincoln City",
+      "start": 1795869000000,
+      "league": "eng.2",
+      "state": "in",
+      "broadcasts": [
+        {
+          "name": "Paramount+",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 1,
+      "reachableChannels": 0,
+      "channels": [
+        {
+          "id": "28b86585a451421935575ca3",
+          "name": "CBS Sports Golazo Network (720p)",
+          "logo": "https://i.imgur.com/eMjutHS.png",
+          "source": "Community sports",
+          "guideId": "CBSSportsGolazoNetwork.us@SD",
+          "country": "US",
+          "countryName": "United States",
+          "languages": [
+            "English"
+          ],
+          "languageName": "English",
+          "matched": true,
+          "checked": 1795876725844,
+          "working": false,
+          "error": "The feed denied access (HTTP 403).",
+          "streams": 1,
+          "reachable": false
+        }
+      ]
+    },
+    {
+      "id": "401880131",
+      "name": "Norwich City at Preston North End",
+      "start": 1795869000000,
+      "league": "eng.2",
+      "state": "in",
+      "broadcasts": [
+        {
+          "name": "Paramount+",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 1,
+      "reachableChannels": 0,
+      "channels": [
+        {
+          "id": "bb1d0d24287d61c6ae244977",
+          "name": "Sky Sports Main Event",
+          "logo": "https://raw.githubusercontent.com/SPxMM3R1/lista-m3u/main/logos/sky-sports-main-event-uhd.png",
+          "source": "Programme guide channels",
+          "guideId": "SkySportsMainEventUHD.uk",
+          "country": "GB",
+          "countryName": "United Kingdom",
+          "languages": [],
+          "languageName": "Language unknown",
+          "matched": true,
+          "checked": 1795876724930,
+          "working": false,
+          "error": "The feed returned a webpage instead of video.",
+          "streams": 1,
+          "reachable": false
+        }
+      ]
+    },
+    {
+      "id": "401880136",
+      "name": "Bolton Wanderers at Birmingham City",
+      "start": 1795878000000,
+      "league": "eng.2",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401880134",
+      "name": "Watford at Derby County",
+      "start": 1795878000000,
+      "league": "eng.2",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401880132",
+      "name": "Burnley at Millwall",
+      "start": 1795878000000,
+      "league": "eng.2",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "Paramount+",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401880130",
+      "name": "Sheffield United at Queens Park Rangers",
+      "start": 1795878000000,
+      "league": "eng.2",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401880127",
+      "name": "Bristol City at West Bromwich Albion",
+      "start": 1795878000000,
+      "league": "eng.2",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "Paramount+",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 2,
+      "reachableChannels": 1,
+      "channels": [
+        {
+          "id": "28b86585a451421935575ca3",
+          "name": "CBS Sports Golazo Network (720p)",
+          "logo": "https://i.imgur.com/eMjutHS.png",
+          "source": "Community sports",
+          "guideId": "CBSSportsGolazoNetwork.us@SD",
+          "country": "US",
+          "countryName": "United States",
+          "languages": [
+            "English"
+          ],
+          "languageName": "English",
+          "matched": true,
+          "checked": 1795876725844,
+          "working": false,
+          "error": "The feed denied access (HTTP 403).",
+          "streams": 1,
+          "reachable": false
+        },
+        {
+          "id": "518f84e6dd7c07de69632140",
+          "name": "ESPN 7",
+          "logo": "https://raw.githubusercontent.com/SPxMM3R1/lista-m3u/main/logos/espn-7.png",
+          "source": "Programme guide channels",
+          "guideId": "PublicDirect.ac1fca2303c88b6a69359958",
+          "country": "",
+          "countryName": "Country unknown",
+          "languages": [],
+          "languageName": "Language unknown",
+          "matched": true,
+          "checked": 1795876727946,
+          "working": true,
+          "error": null,
+          "streams": 1,
+          "reachable": true
+        }
+      ]
+    },
+    {
+      "id": "401880126",
+      "name": "Stoke City at West Ham United",
+      "start": 1795878000000,
+      "league": "eng.2",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "Paramount+",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401880125",
+      "name": "Portsmouth at Wrexham",
+      "start": 1795878000000,
+      "league": "eng.2",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "Paramount+",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401882792",
+      "name": "Getafe at Espanyol",
+      "start": 1796068800000,
+      "league": "esp.1",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "ESPN Deportes",
+          "region": "us",
+          "language": "en"
+        },
+        {
+          "name": "ESPN+",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 2,
+      "reachableChannels": 1,
+      "channels": [
+        {
+          "id": "41a55a3477473efccdd0f2c3",
+          "name": "ESPN Deportes HD (720p)",
+          "logo": "https://imgx.fubo.tv/station_logos/espn-hd-deportes_c.png",
+          "source": "Community sports",
+          "guideId": "ESPNDeportes.us@HD",
+          "country": "US",
+          "countryName": "United States",
+          "languages": [
+            "Spanish"
+          ],
+          "languageName": "Spanish",
+          "matched": true,
+          "checked": 1795876733265,
+          "working": false,
+          "error": "failed to connect to /168.228.44.241 (port 9998) from /192.168.68.108 (port 36092) after 5000ms",
+          "streams": 1,
+          "reachable": false
+        },
+        {
+          "id": "80159884feec4970614d9075",
+          "name": "Win Sports (1080p)",
+          "logo": "https://i.imgur.com/DuSSrHV.png",
+          "source": "Community sports",
+          "guideId": "WinSports.co@SD",
+          "country": "CO",
+          "countryName": "Colombia",
+          "languages": [
+            "Spanish"
+          ],
+          "languageName": "Spanish",
+          "matched": true,
+          "checked": 1795876734275,
+          "working": true,
+          "error": null,
+          "streams": 2,
+          "reachable": true
+        }
+      ]
+    },
+    {
+      "id": "401878525",
+      "name": "Arbroath at Dunfermline Athletic",
+      "start": 1796154300000,
+      "league": "sco.2",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401878541",
+      "name": "Ayr United at Greenock Morton",
+      "start": 1796154300000,
+      "league": "sco.2",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401880725",
+      "name": "Notts County at Milton Keynes Dons",
+      "start": 1795869000000,
+      "league": "eng.3",
+      "state": "in",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401880724",
+      "name": "Cambridge United at Peterborough United",
+      "start": 1795869000000,
+      "league": "eng.3",
+      "state": "in",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401880730",
+      "name": "Barnsley at AFC Wimbledon",
+      "start": 1795878000000,
+      "league": "eng.3",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401880729",
+      "name": "Burton Albion at Bromley",
+      "start": 1795878000000,
+      "league": "eng.3",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401880727",
+      "name": "Mansfield Town at Leicester City",
+      "start": 1795878000000,
+      "league": "eng.3",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401880726",
+      "name": "Oxford United at Luton Town",
+      "start": 1795878000000,
+      "league": "eng.3",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401880723",
+      "name": "Reading at Sheffield Wednesday",
+      "start": 1795878000000,
+      "league": "eng.3",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401880722",
+      "name": "Blackpool at Stevenage",
+      "start": 1795878000000,
+      "league": "eng.3",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401880721",
+      "name": "Leyton Orient at Stockport County",
+      "start": 1795878000000,
+      "league": "eng.3",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401880720",
+      "name": "Plymouth Argyle at Wigan Athletic",
+      "start": 1795878000000,
+      "league": "eng.3",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401880719",
+      "name": "Bradford City at Wycombe Wanderers",
+      "start": 1795878000000,
+      "league": "eng.3",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401889168",
+      "name": "Woking at Wealdstone",
+      "start": 1796413500000,
+      "league": "eng.5",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401884721",
+      "name": "SV Elversberg at FC Cologne",
+      "start": 1795876200000,
+      "league": "ger.1",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "Fandango",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401884722",
+      "name": "Bayern Munich at Hamburg SV",
+      "start": 1795876200000,
+      "league": "ger.1",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "Fandango",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401884723",
+      "name": "1. FC Union Berlin at Mainz",
+      "start": 1795876200000,
+      "league": "ger.1",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "Fandango",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401884719",
+      "name": "Schalke 04 at SC Paderborn 07",
+      "start": 1795876200000,
+      "league": "ger.1",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "Fandango",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401884726",
+      "name": "Eintracht Frankfurt at VfB Stuttgart",
+      "start": 1795887000000,
+      "league": "ger.1",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "Fandango",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 2,
+      "reachableChannels": 2,
+      "channels": [
+        {
+          "id": "5c2d914d2123a93cfba72774",
+          "name": "Win+ Futbol (1080p)",
+          "logo": "https://i.imgur.com/0UN87vB.png",
+          "source": "Community sports",
+          "guideId": "WinPlusFutbol.co@SD",
+          "country": "CO",
+          "countryName": "Colombia",
+          "languages": [
+            "Spanish"
+          ],
+          "languageName": "Spanish",
+          "matched": true,
+          "checked": 1795876739105,
+          "working": true,
+          "error": null,
+          "streams": 1,
+          "reachable": true
+        },
+        {
+          "id": "2615093ef433fd302297736c",
+          "name": "ESPN Premium",
+          "logo": "https://raw.githubusercontent.com/SPxMM3R1/lista-m3u/main/logos/lista2/6190602ff1da.png",
+          "source": "Programme guide channels",
+          "guideId": "PublicDirect.9cd6da14085f95bfe651ca1e",
+          "country": "",
+          "countryName": "Country unknown",
+          "languages": [],
+          "languageName": "Language unknown",
+          "matched": true,
+          "checked": 1795876740596,
+          "working": true,
+          "error": null,
+          "streams": 1,
+          "reachable": true
+        }
+      ]
+    },
+    {
+      "id": "401875095",
+      "name": "Atalanta at Lecce",
+      "start": 1796059800000,
+      "league": "ita.1",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "Paramount+",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401875019",
+      "name": "AC Milan at Cagliari",
+      "start": 1796067900000,
+      "league": "ita.1",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "Paramount+",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 1,
+      "reachableChannels": 1,
+      "channels": [
+        {
+          "id": "2bd10152776fda951db96a2e",
+          "name": "TNT Sports 1",
+          "logo": "",
+          "source": "Yoink checked alternatives",
+          "guideId": "TNTSports1.uk",
+          "country": "GB",
+          "countryName": "United Kingdom",
+          "languages": [
+            "English"
+          ],
+          "languageName": "English",
+          "matched": true,
+          "checked": 1795876741733,
+          "working": true,
+          "error": null,
+          "streams": 3,
+          "reachable": true
+        }
+      ]
+    },
+    {
+      "id": "401878330",
+      "name": "Celtic at Heart of Midlothian",
+      "start": 1795964400000,
+      "league": "sco.1",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401878332",
+      "name": "Dundee at Aberdeen",
+      "start": 1795878000000,
+      "league": "sco.1",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401878331",
+      "name": "St Johnstone at Dundee United",
+      "start": 1795878000000,
+      "league": "sco.1",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401878328",
+      "name": "Falkirk at Rangers",
+      "start": 1795878000000,
+      "league": "sco.1",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401878327",
+      "name": "Kilmarnock at St Mirren",
+      "start": 1795878000000,
+      "league": "sco.1",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401878329",
+      "name": "Hibernian at Motherwell",
+      "start": 1795887900000,
+      "league": "sco.1",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401878326",
+      "name": "Celtic at Dundee",
+      "start": 1796240700000,
+      "league": "sco.1",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401878325",
+      "name": "Motherwell at Falkirk",
+      "start": 1796240700000,
+      "league": "sco.1",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401878324",
+      "name": "Aberdeen at Heart of Midlothian",
+      "start": 1796240700000,
+      "league": "sco.1",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401878323",
+      "name": "Hibernian at Kilmarnock",
+      "start": 1796240700000,
+      "league": "sco.1",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401878322",
+      "name": "Dundee United at Rangers",
+      "start": 1796240700000,
+      "league": "sco.1",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401878321",
+      "name": "St Mirren at St Johnstone",
+      "start": 1796240700000,
+      "league": "sco.1",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401884724",
+      "name": "RB Leipzig at SC Freiburg",
+      "start": 1795962600000,
+      "league": "ger.1",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "Fandango",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401884725",
+      "name": "FC Augsburg at TSG Hoffenheim",
+      "start": 1795969800000,
+      "league": "ger.1",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "Fandango",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401884727",
+      "name": "Bayer Leverkusen at Borussia Dortmund",
+      "start": 1795977000000,
+      "league": "ger.1",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "Fandango",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 1,
+      "reachableChannels": 1,
+      "channels": [
+        {
+          "id": "2615093ef433fd302297736c",
+          "name": "ESPN Premium",
+          "logo": "https://raw.githubusercontent.com/SPxMM3R1/lista-m3u/main/logos/lista2/6190602ff1da.png",
+          "source": "Programme guide channels",
+          "guideId": "PublicDirect.9cd6da14085f95bfe651ca1e",
+          "country": "",
+          "countryName": "Country unknown",
+          "languages": [],
+          "languageName": "Language unknown",
+          "matched": true,
+          "checked": 1795876740596,
+          "working": true,
+          "error": null,
+          "streams": 1,
+          "reachable": true
+        }
+      ]
+    },
+    {
+      "id": "401879221",
+      "name": "Ipswich Town at Coventry City",
+      "start": 1796155200000,
+      "league": "eng.1",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401880116",
+      "name": "West Ham United at Sheffield United",
+      "start": 1796414400000,
+      "league": "eng.2",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "Paramount+",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401881252",
+      "name": "Tranmere Rovers at Bristol Rovers",
+      "start": 1795869000000,
+      "league": "eng.4",
+      "state": "in",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401881249",
+      "name": "Crawley Town at Exeter City",
+      "start": 1795869000000,
+      "league": "eng.4",
+      "state": "in",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401881251",
+      "name": "York City at Colchester United",
+      "start": 1795878000000,
+      "league": "eng.4",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401881250",
+      "name": "Grimsby Town at Crewe Alexandra",
+      "start": 1795878000000,
+      "league": "eng.4",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401881248",
+      "name": "Accrington Stanley at Fleetwood Town",
+      "start": 1795878000000,
+      "league": "eng.4",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401881247",
+      "name": "Newport County at Port Vale",
+      "start": 1795878000000,
+      "league": "eng.4",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401881246",
+      "name": "Barnet at Rochdale",
+      "start": 1795878000000,
+      "league": "eng.4",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401881245",
+      "name": "Oldham Athletic at Rotherham United",
+      "start": 1795878000000,
+      "league": "eng.4",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401881244",
+      "name": "Gillingham at Salford City",
+      "start": 1795878000000,
+      "league": "eng.4",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401881243",
+      "name": "Cheltenham Town at Shrewsbury Town",
+      "start": 1795878000000,
+      "league": "eng.4",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401881242",
+      "name": "Chesterfield at Swindon Town",
+      "start": 1795878000000,
+      "league": "eng.4",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401881241",
+      "name": "Northampton Town at Walsall",
+      "start": 1795878000000,
+      "league": "eng.4",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401879222",
+      "name": "Crystal Palace at Chelsea",
+      "start": 1796239800000,
+      "league": "eng.1",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401879220",
+      "name": "Nottingham Forest at Hull City",
+      "start": 1796239800000,
+      "league": "eng.1",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401879219",
+      "name": "Sunderland at Liverpool",
+      "start": 1796239800000,
+      "league": "eng.1",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401879218",
+      "name": "Leeds United at Manchester City",
+      "start": 1796239800000,
+      "league": "eng.1",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401879223",
+      "name": "Brighton & Hove Albion at AFC Bournemouth",
+      "start": 1796242500000,
+      "league": "eng.1",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401878751",
+      "name": "Everton at Aston Villa",
+      "start": 1796242500000,
+      "league": "eng.1",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401878750",
+      "name": "Arsenal at Brentford",
+      "start": 1796242500000,
+      "league": "eng.1",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401879217",
+      "name": "Manchester United at Newcastle United",
+      "start": 1796242500000,
+      "league": "eng.1",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401881240",
+      "name": "Crewe Alexandra at Accrington Stanley",
+      "start": 1796154300000,
+      "league": "eng.4",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401881239",
+      "name": "Rotherham United at Barnet",
+      "start": 1796154300000,
+      "league": "eng.4",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401881238",
+      "name": "Rochdale at Cheltenham Town",
+      "start": 1796154300000,
+      "league": "eng.4",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401881237",
+      "name": "Exeter City at Chesterfield",
+      "start": 1796154300000,
+      "league": "eng.4",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401881236",
+      "name": "Port Vale at Crawley Town",
+      "start": 1796154300000,
+      "league": "eng.4",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401881235",
+      "name": "Swindon Town at Gillingham",
+      "start": 1796154300000,
+      "league": "eng.4",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401881234",
+      "name": "Colchester United at Grimsby Town",
+      "start": 1796154300000,
+      "league": "eng.4",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401881233",
+      "name": "Walsall at Newport County",
+      "start": 1796154300000,
+      "league": "eng.4",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401881232",
+      "name": "Fleetwood Town at Northampton Town",
+      "start": 1796154300000,
+      "league": "eng.4",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401881231",
+      "name": "Bristol Rovers at Oldham Athletic",
+      "start": 1796154300000,
+      "league": "eng.4",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401881229",
+      "name": "Shrewsbury Town at York City",
+      "start": 1796154300000,
+      "league": "eng.4",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401875081",
+      "name": "Parma at Frosinone",
+      "start": 1795874400000,
+      "league": "ita.1",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "Paramount+",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 2,
+      "reachableChannels": 1,
+      "channels": [
+        {
+          "id": "5c2d914d2123a93cfba72774",
+          "name": "Win+ Futbol (1080p)",
+          "logo": "https://i.imgur.com/0UN87vB.png",
+          "source": "Community sports",
+          "guideId": "WinPlusFutbol.co@SD",
+          "country": "CO",
+          "countryName": "Colombia",
+          "languages": [
+            "Spanish"
+          ],
+          "languageName": "Spanish",
+          "matched": true,
+          "checked": 1795876739105,
+          "working": true,
+          "error": null,
+          "streams": 1,
+          "reachable": true
+        },
+        {
+          "id": "7eaf6f5c11c0f73b3d499b79",
+          "name": "ESPN 2",
+          "logo": "https://raw.githubusercontent.com/SPxMM3R1/lista-m3u/main/logos/espn-2.png",
+          "source": "Programme guide channels",
+          "guideId": "PublicDirect.42095e66e7aa9b52a50125ae",
+          "country": "",
+          "countryName": "Country unknown",
+          "languages": [],
+          "languageName": "Language unknown",
+          "matched": true,
+          "checked": 1795876744879,
+          "working": false,
+          "error": "Failed to connect to /45.173.231.22:8000",
+          "streams": 1,
+          "reachable": false
+        }
+      ]
+    },
+    {
+      "id": "401874826",
+      "name": "Lazio at Torino",
+      "start": 1795885200000,
+      "league": "ita.1",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "Paramount+",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401874977",
+      "name": "Genoa at Internazionale",
+      "start": 1795895100000,
+      "league": "ita.1",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "Paramount+",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 2,
+      "reachableChannels": 1,
+      "channels": [
+        {
+          "id": "5c2d914d2123a93cfba72774",
+          "name": "Win+ Futbol (1080p)",
+          "logo": "https://i.imgur.com/0UN87vB.png",
+          "source": "Community sports",
+          "guideId": "WinPlusFutbol.co@SD",
+          "country": "CO",
+          "countryName": "Colombia",
+          "languages": [
+            "Spanish"
+          ],
+          "languageName": "Spanish",
+          "matched": true,
+          "checked": 1795876739105,
+          "working": true,
+          "error": null,
+          "streams": 1,
+          "reachable": true
+        },
+        {
+          "id": "7eaf6f5c11c0f73b3d499b79",
+          "name": "ESPN 2",
+          "logo": "https://raw.githubusercontent.com/SPxMM3R1/lista-m3u/main/logos/espn-2.png",
+          "source": "Programme guide channels",
+          "guideId": "PublicDirect.42095e66e7aa9b52a50125ae",
+          "country": "",
+          "countryName": "Country unknown",
+          "languages": [],
+          "languageName": "Language unknown",
+          "matched": true,
+          "checked": 1795876744879,
+          "working": false,
+          "error": "Failed to connect to /45.173.231.22:8000",
+          "streams": 1,
+          "reachable": false
+        }
+      ]
+    },
+    {
+      "id": "401879227",
+      "name": "Coventry City at Leeds United",
+      "start": 1795878000000,
+      "league": "eng.1",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "USA Net",
+          "region": "us",
+          "language": "en"
+        },
+        {
+          "name": "Universo",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401879226",
+      "name": "Brentford at Manchester United",
+      "start": 1795878000000,
+      "league": "eng.1",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "Peacock",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 1,
+      "reachableChannels": 1,
+      "channels": [
+        {
+          "id": "f4d37acb3ffe9862a1f01c3f",
+          "name": "ESPN Latin America (Colombia)",
+          "logo": "",
+          "source": "Yoink checked alternatives",
+          "guideId": "ESPNLatinAmerica.us@Colombia",
+          "country": "CO",
+          "countryName": "Colombia",
+          "languages": [
+            "Spanish"
+          ],
+          "languageName": "Spanish",
+          "matched": true,
+          "checked": 1795876721612,
+          "working": true,
+          "error": null,
+          "streams": 2,
+          "reachable": true
+        }
+      ]
+    },
+    {
+      "id": "401878752",
+      "name": "Aston Villa at Ipswich Town",
+      "start": 1795887000000,
+      "league": "eng.1",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "USA Net",
+          "region": "us",
+          "language": "en"
+        },
+        {
+          "name": "Tele",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 3,
+      "reachableChannels": 1,
+      "channels": [
+        {
+          "id": "7062d2796acabde8dcd1f32b",
+          "name": "Sky Sports Premier League",
+          "logo": "",
+          "source": "Yoink checked alternatives",
+          "guideId": "SkySportsPremierLeague.uk",
+          "country": "GB",
+          "countryName": "United Kingdom",
+          "languages": [
+            "English"
+          ],
+          "languageName": "English",
+          "matched": true,
+          "checked": 1795876745858,
+          "working": true,
+          "error": null,
+          "streams": 3,
+          "reachable": true
+        },
+        {
+          "id": "7eaf6f5c11c0f73b3d499b79",
+          "name": "ESPN 2",
+          "logo": "https://raw.githubusercontent.com/SPxMM3R1/lista-m3u/main/logos/espn-2.png",
+          "source": "Programme guide channels",
+          "guideId": "PublicDirect.42095e66e7aa9b52a50125ae",
+          "country": "",
+          "countryName": "Country unknown",
+          "languages": [],
+          "languageName": "Language unknown",
+          "matched": true,
+          "checked": 1795876744879,
+          "working": false,
+          "error": "Failed to connect to /45.173.231.22:8000",
+          "streams": 1,
+          "reachable": false
+        },
+        {
+          "id": "bb1d0d24287d61c6ae244977",
+          "name": "Sky Sports Main Event",
+          "logo": "https://raw.githubusercontent.com/SPxMM3R1/lista-m3u/main/logos/sky-sports-main-event-uhd.png",
+          "source": "Programme guide channels",
+          "guideId": "SkySportsMainEventUHD.uk",
+          "country": "GB",
+          "countryName": "United Kingdom",
+          "languages": [],
+          "languageName": "Language unknown",
+          "matched": true,
+          "checked": 1795876724930,
+          "working": false,
+          "error": "The feed returned a webpage instead of video.",
+          "streams": 1,
+          "reachable": false
+        }
+      ]
+    },
+    {
+      "id": "401878515",
+      "name": "Raith Rovers at Livingston",
+      "start": 1796412600000,
+      "league": "sco.2",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401876394",
+      "name": "Lens at Angers",
+      "start": 1795882500000,
+      "league": "fra.1",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "beIn Sports",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401876391",
+      "name": "Strasbourg at Le Havre AC",
+      "start": 1795895100000,
+      "league": "fra.1",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401876390",
+      "name": "Lille at Le Mans",
+      "start": 1795895100000,
+      "league": "fra.1",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401876388",
+      "name": "Troyes at Nice",
+      "start": 1795895100000,
+      "league": "fra.1",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401876387",
+      "name": "Lorient at Paris Saint-Germain",
+      "start": 1795895100000,
+      "league": "fra.1",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 1,
+      "reachableChannels": 1,
+      "channels": [
+        {
+          "id": "80159884feec4970614d9075",
+          "name": "Win Sports (1080p)",
+          "logo": "https://i.imgur.com/DuSSrHV.png",
+          "source": "Community sports",
+          "guideId": "WinSports.co@SD",
+          "country": "CO",
+          "countryName": "Colombia",
+          "languages": [
+            "Spanish"
+          ],
+          "languageName": "Spanish",
+          "matched": true,
+          "checked": 1795876734275,
+          "working": true,
+          "error": null,
+          "streams": 2,
+          "reachable": true
+        }
+      ]
+    },
+    {
+      "id": "401876393",
+      "name": "Marseille at AJ Auxerre",
+      "start": 1795960800000,
+      "league": "fra.1",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "beIn Sports",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401876386",
+      "name": "Stade Rennais at Toulouse",
+      "start": 1795968900000,
+      "league": "fra.1",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "beIn Sports",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 1,
+      "reachableChannels": 1,
+      "channels": [
+        {
+          "id": "f5683bf3239a347065ce11bb",
+          "name": "ESPN 4",
+          "logo": "https://raw.githubusercontent.com/SPxMM3R1/lista-m3u/main/logos/espn-4.png",
+          "source": "Programme guide channels",
+          "guideId": "ESPN4.co@Direct181",
+          "country": "CO",
+          "countryName": "Colombia",
+          "languages": [],
+          "languageName": "Language unknown",
+          "matched": true,
+          "checked": 1795876748848,
+          "working": true,
+          "error": null,
+          "streams": 1,
+          "reachable": true
+        }
+      ]
+    },
+    {
+      "id": "401876389",
+      "name": "AS Monaco at Lyon",
+      "start": 1795981500000,
+      "league": "fra.1",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "beIn Sports",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401882786",
+      "name": "Espanyol at Alavés",
+      "start": 1796414400000,
+      "league": "esp.1",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "ESPN+",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401875031",
+      "name": "Fiorentina at Udinese",
+      "start": 1795951800000,
+      "league": "ita.1",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "CBSSN",
+          "region": "us",
+          "language": "en"
+        },
+        {
+          "name": "Paramount+",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401874992",
+      "name": "Napoli at Sassuolo",
+      "start": 1795960800000,
+      "league": "ita.1",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "CBSSN",
+          "region": "us",
+          "language": "en"
+        },
+        {
+          "name": "Paramount+",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401874769",
+      "name": "Monza at AS Roma",
+      "start": 1795971600000,
+      "league": "ita.1",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "Paramount+",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401874994",
+      "name": "Juventus at Como",
+      "start": 1795981500000,
+      "league": "ita.1",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "Paramount+",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 2,
+      "reachableChannels": 2,
+      "channels": [
+        {
+          "id": "2bd10152776fda951db96a2e",
+          "name": "TNT Sports 1",
+          "logo": "",
+          "source": "Yoink checked alternatives",
+          "guideId": "TNTSports1.uk",
+          "country": "GB",
+          "countryName": "United Kingdom",
+          "languages": [
+            "English"
+          ],
+          "languageName": "English",
+          "matched": true,
+          "checked": 1795876741733,
+          "working": true,
+          "error": null,
+          "streams": 3,
+          "reachable": true
+        },
+        {
+          "id": "f4d37acb3ffe9862a1f01c3f",
+          "name": "ESPN Latin America (Colombia)",
+          "logo": "",
+          "source": "Yoink checked alternatives",
+          "guideId": "ESPNLatinAmerica.us@Colombia",
+          "country": "CO",
+          "countryName": "Colombia",
+          "languages": [
+            "Spanish"
+          ],
+          "languageName": "Spanish",
+          "matched": true,
+          "checked": 1795876721612,
+          "working": true,
+          "error": null,
+          "streams": 2,
+          "reachable": true
+        }
+      ]
+    },
+    {
+      "id": "401879229",
+      "name": "Liverpool at Everton",
+      "start": 1795953600000,
+      "league": "eng.1",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "USA Net",
+          "region": "us",
+          "language": "en"
+        },
+        {
+          "name": "Universo",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 2,
+      "reachableChannels": 2,
+      "channels": [
+        {
+          "id": "2bd10152776fda951db96a2e",
+          "name": "TNT Sports 1",
+          "logo": "",
+          "source": "Yoink checked alternatives",
+          "guideId": "TNTSports1.uk",
+          "country": "GB",
+          "countryName": "United Kingdom",
+          "languages": [
+            "English"
+          ],
+          "languageName": "English",
+          "matched": true,
+          "checked": 1795876741733,
+          "working": true,
+          "error": null,
+          "streams": 3,
+          "reachable": true
+        },
+        {
+          "id": "f4d37acb3ffe9862a1f01c3f",
+          "name": "ESPN Latin America (Colombia)",
+          "logo": "",
+          "source": "Yoink checked alternatives",
+          "guideId": "ESPNLatinAmerica.us@Colombia",
+          "country": "CO",
+          "countryName": "Colombia",
+          "languages": [
+            "Spanish"
+          ],
+          "languageName": "Spanish",
+          "matched": true,
+          "checked": 1795876721612,
+          "working": true,
+          "error": null,
+          "streams": 2,
+          "reachable": true
+        }
+      ]
+    },
+    {
+      "id": "401879231",
+      "name": "Newcastle United at Brighton & Hove Albion",
+      "start": 1795961100000,
+      "league": "eng.1",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "USA Net",
+          "region": "us",
+          "language": "en"
+        },
+        {
+          "name": "Universo",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 1,
+      "reachableChannels": 1,
+      "channels": [
+        {
+          "id": "7062d2796acabde8dcd1f32b",
+          "name": "Sky Sports Premier League",
+          "logo": "",
+          "source": "Yoink checked alternatives",
+          "guideId": "SkySportsPremierLeague.uk",
+          "country": "GB",
+          "countryName": "United Kingdom",
+          "languages": [
+            "English"
+          ],
+          "languageName": "English",
+          "matched": true,
+          "checked": 1795876745858,
+          "working": true,
+          "error": null,
+          "streams": 3,
+          "reachable": true
+        }
+      ]
+    },
+    {
+      "id": "401879230",
+      "name": "Hull City at Crystal Palace",
+      "start": 1795961100000,
+      "league": "eng.1",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "Peacock",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 1,
+      "reachableChannels": 1,
+      "channels": [
+        {
+          "id": "f4d37acb3ffe9862a1f01c3f",
+          "name": "ESPN Latin America (Colombia)",
+          "logo": "",
+          "source": "Yoink checked alternatives",
+          "guideId": "ESPNLatinAmerica.us@Colombia",
+          "country": "CO",
+          "countryName": "Colombia",
+          "languages": [
+            "Spanish"
+          ],
+          "languageName": "Spanish",
+          "matched": true,
+          "checked": 1795876721612,
+          "working": true,
+          "error": null,
+          "streams": 2,
+          "reachable": true
+        }
+      ]
+    },
+    {
+      "id": "401879228",
+      "name": "AFC Bournemouth at Fulham",
+      "start": 1795961100000,
+      "league": "eng.1",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "Peacock",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401879224",
+      "name": "Tottenham Hotspur at Sunderland",
+      "start": 1795961100000,
+      "league": "eng.1",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "Peacock",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 1,
+      "reachableChannels": 0,
+      "channels": [
+        {
+          "id": "bb1d0d24287d61c6ae244977",
+          "name": "Sky Sports Main Event",
+          "logo": "https://raw.githubusercontent.com/SPxMM3R1/lista-m3u/main/logos/sky-sports-main-event-uhd.png",
+          "source": "Programme guide channels",
+          "guideId": "SkySportsMainEventUHD.uk",
+          "country": "GB",
+          "countryName": "United Kingdom",
+          "languages": [],
+          "languageName": "Language unknown",
+          "matched": true,
+          "checked": 1795876724930,
+          "working": false,
+          "error": "The feed returned a webpage instead of video.",
+          "streams": 1,
+          "reachable": false
+        }
+      ]
+    },
+    {
+      "id": "401878753",
+      "name": "Manchester City at Arsenal",
+      "start": 1795969800000,
+      "league": "eng.1",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "USA Net",
+          "region": "us",
+          "language": "en"
+        },
+        {
+          "name": "Tele",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 3,
+      "reachableChannels": 2,
+      "channels": [
+        {
+          "id": "7062d2796acabde8dcd1f32b",
+          "name": "Sky Sports Premier League",
+          "logo": "",
+          "source": "Yoink checked alternatives",
+          "guideId": "SkySportsPremierLeague.uk",
+          "country": "GB",
+          "countryName": "United Kingdom",
+          "languages": [
+            "English"
+          ],
+          "languageName": "English",
+          "matched": true,
+          "checked": 1795876745858,
+          "working": true,
+          "error": null,
+          "streams": 3,
+          "reachable": true
+        },
+        {
+          "id": "f4d37acb3ffe9862a1f01c3f",
+          "name": "ESPN Latin America (Colombia)",
+          "logo": "",
+          "source": "Yoink checked alternatives",
+          "guideId": "ESPNLatinAmerica.us@Colombia",
+          "country": "CO",
+          "countryName": "Colombia",
+          "languages": [
+            "Spanish"
+          ],
+          "languageName": "Spanish",
+          "matched": true,
+          "checked": 1795876721612,
+          "working": true,
+          "error": null,
+          "streams": 2,
+          "reachable": true
+        },
+        {
+          "id": "bb1d0d24287d61c6ae244977",
+          "name": "Sky Sports Main Event",
+          "logo": "https://raw.githubusercontent.com/SPxMM3R1/lista-m3u/main/logos/sky-sports-main-event-uhd.png",
+          "source": "Programme guide channels",
+          "guideId": "SkySportsMainEventUHD.uk",
+          "country": "GB",
+          "countryName": "United Kingdom",
+          "languages": [],
+          "languageName": "Language unknown",
+          "matched": true,
+          "checked": 1795876724930,
+          "working": false,
+          "error": "The feed returned a webpage instead of video.",
+          "streams": 1,
+          "reachable": false
+        }
+      ]
+    },
+    {
+      "id": "401880712",
+      "name": "Peterborough United at Leyton Orient",
+      "start": 1796151600000,
+      "league": "eng.3",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401880718",
+      "name": "Wycombe Wanderers at Barnsley",
+      "start": 1796154300000,
+      "league": "eng.3",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401880717",
+      "name": "Luton Town at Blackpool",
+      "start": 1796154300000,
+      "league": "eng.3",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401880716",
+      "name": "Milton Keynes Dons at Bradford City",
+      "start": 1796154300000,
+      "league": "eng.3",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401880715",
+      "name": "Wigan Athletic at Burton Albion",
+      "start": 1796154300000,
+      "league": "eng.3",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401880714",
+      "name": "Leicester City at Cambridge United",
+      "start": 1796154300000,
+      "league": "eng.3",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401880713",
+      "name": "Stevenage at Huddersfield Town",
+      "start": 1796154300000,
+      "league": "eng.3",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401880711",
+      "name": "Stockport County at Mansfield Town",
+      "start": 1796154300000,
+      "league": "eng.3",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401880710",
+      "name": "AFC Wimbledon at Notts County",
+      "start": 1796154300000,
+      "league": "eng.3",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401880709",
+      "name": "Sheffield Wednesday at Oxford United",
+      "start": 1796154300000,
+      "league": "eng.3",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401880708",
+      "name": "Bromley at Plymouth Argyle",
+      "start": 1796154300000,
+      "league": "eng.3",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401880707",
+      "name": "Doncaster Rovers at Reading",
+      "start": 1796155200000,
+      "league": "eng.3",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401878749",
+      "name": "Fulham at Tottenham Hotspur",
+      "start": 1796328000000,
+      "league": "eng.1",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401876378",
+      "name": "Paris Saint-Germain at Toulouse",
+      "start": 1796413500000,
+      "league": "fra.1",
+      "state": "pre",
+      "broadcasts": [],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401874984",
+      "name": "AS Roma at Bologna",
+      "start": 1796413500000,
+      "league": "ita.1",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "Paramount+",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 0,
+      "reachableChannels": 0,
+      "channels": []
+    },
+    {
+      "id": "401882787",
+      "name": "Osasuna at Valencia",
+      "start": 1795957200000,
+      "league": "esp.1",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "ESPN Deportes",
+          "region": "us",
+          "language": "en"
+        },
+        {
+          "name": "ESPN+",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 1,
+      "reachableChannels": 0,
+      "channels": [
+        {
+          "id": "41a55a3477473efccdd0f2c3",
+          "name": "ESPN Deportes HD (720p)",
+          "logo": "https://imgx.fubo.tv/station_logos/espn-hd-deportes_c.png",
+          "source": "Community sports",
+          "guideId": "ESPNDeportes.us@HD",
+          "country": "US",
+          "countryName": "United States",
+          "languages": [
+            "Spanish"
+          ],
+          "languageName": "Spanish",
+          "matched": true,
+          "checked": 1795876733265,
+          "working": false,
+          "error": "failed to connect to /168.228.44.241 (port 9998) from /192.168.68.108 (port 36092) after 5000ms",
+          "streams": 1,
+          "reachable": false
+        }
+      ]
+    },
+    {
+      "id": "401882794",
+      "name": "Barcelona at Deportivo",
+      "start": 1795965300000,
+      "league": "esp.1",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "ESPN Deportes",
+          "region": "us",
+          "language": "en"
+        },
+        {
+          "name": "ESPN+",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 1,
+      "reachableChannels": 0,
+      "channels": [
+        {
+          "id": "41a55a3477473efccdd0f2c3",
+          "name": "ESPN Deportes HD (720p)",
+          "logo": "https://imgx.fubo.tv/station_logos/espn-hd-deportes_c.png",
+          "source": "Community sports",
+          "guideId": "ESPNDeportes.us@HD",
+          "country": "US",
+          "countryName": "United States",
+          "languages": [
+            "Spanish"
+          ],
+          "languageName": "Spanish",
+          "matched": true,
+          "checked": 1795876733265,
+          "working": false,
+          "error": "failed to connect to /168.228.44.241 (port 9998) from /192.168.68.108 (port 36092) after 5000ms",
+          "streams": 1,
+          "reachable": false
+        }
+      ]
+    },
+    {
+      "id": "401882795",
+      "name": "Villarreal at Celta Vigo",
+      "start": 1795973400000,
+      "league": "esp.1",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "ESPN Deportes",
+          "region": "us",
+          "language": "en"
+        },
+        {
+          "name": "ESPN+",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 1,
+      "reachableChannels": 0,
+      "channels": [
+        {
+          "id": "41a55a3477473efccdd0f2c3",
+          "name": "ESPN Deportes HD (720p)",
+          "logo": "https://imgx.fubo.tv/station_logos/espn-hd-deportes_c.png",
+          "source": "Community sports",
+          "guideId": "ESPNDeportes.us@HD",
+          "country": "US",
+          "countryName": "United States",
+          "languages": [
+            "Spanish"
+          ],
+          "languageName": "Spanish",
+          "matched": true,
+          "checked": 1795876733265,
+          "working": false,
+          "error": "failed to connect to /168.228.44.241 (port 9998) from /192.168.68.108 (port 36092) after 5000ms",
+          "streams": 1,
+          "reachable": false
+        }
+      ]
+    },
+    {
+      "id": "401882788",
+      "name": "Sevilla at Real Sociedad",
+      "start": 1795982400000,
+      "league": "esp.1",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "ESPN Deportes",
+          "region": "us",
+          "language": "en"
+        },
+        {
+          "name": "ESPN+",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 2,
+      "reachableChannels": 1,
+      "channels": [
+        {
+          "id": "80159884feec4970614d9075",
+          "name": "Win Sports (1080p)",
+          "logo": "https://i.imgur.com/DuSSrHV.png",
+          "source": "Community sports",
+          "guideId": "WinSports.co@SD",
+          "country": "CO",
+          "countryName": "Colombia",
+          "languages": [
+            "Spanish"
+          ],
+          "languageName": "Spanish",
+          "matched": true,
+          "checked": 1795876734275,
+          "working": true,
+          "error": null,
+          "streams": 2,
+          "reachable": true
+        },
+        {
+          "id": "41a55a3477473efccdd0f2c3",
+          "name": "ESPN Deportes HD (720p)",
+          "logo": "https://imgx.fubo.tv/station_logos/espn-hd-deportes_c.png",
+          "source": "Community sports",
+          "guideId": "ESPNDeportes.us@HD",
+          "country": "US",
+          "countryName": "United States",
+          "languages": [
+            "Spanish"
+          ],
+          "languageName": "Spanish",
+          "matched": true,
+          "checked": 1795876733265,
+          "working": false,
+          "error": "failed to connect to /168.228.44.241 (port 9998) from /192.168.68.108 (port 36092) after 5000ms",
+          "streams": 1,
+          "reachable": false
+        }
+      ]
+    },
+    {
+      "id": "401882698",
+      "name": "Real Madrid at Real Sociedad",
+      "start": 1796234400000,
+      "league": "esp.1",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "ESPN2",
+          "region": "us",
+          "language": "en"
+        },
+        {
+          "name": "ESPN Deportes",
+          "region": "us",
+          "language": "en"
+        },
+        {
+          "name": "ESPN+",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 1,
+      "reachableChannels": 0,
+      "channels": [
+        {
+          "id": "41a55a3477473efccdd0f2c3",
+          "name": "ESPN Deportes HD (720p)",
+          "logo": "https://imgx.fubo.tv/station_logos/espn-hd-deportes_c.png",
+          "source": "Community sports",
+          "guideId": "ESPNDeportes.us@HD",
+          "country": "US",
+          "countryName": "United States",
+          "languages": [
+            "Spanish"
+          ],
+          "languageName": "Spanish",
+          "matched": true,
+          "checked": 1795876733265,
+          "working": false,
+          "error": "failed to connect to /168.228.44.241 (port 9998) from /192.168.68.108 (port 36092) after 5000ms",
+          "streams": 1,
+          "reachable": false
+        }
+      ]
+    },
+    {
+      "id": "401882700",
+      "name": "Atlético Madrid at Barcelona",
+      "start": 1796243400000,
+      "league": "esp.1",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "ESPN2",
+          "region": "us",
+          "language": "en"
+        },
+        {
+          "name": "ESPN Deportes",
+          "region": "us",
+          "language": "en"
+        },
+        {
+          "name": "ESPN+",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 1,
+      "reachableChannels": 0,
+      "channels": [
+        {
+          "id": "41a55a3477473efccdd0f2c3",
+          "name": "ESPN Deportes HD (720p)",
+          "logo": "https://imgx.fubo.tv/station_logos/espn-hd-deportes_c.png",
+          "source": "Community sports",
+          "guideId": "ESPNDeportes.us@HD",
+          "country": "US",
+          "countryName": "United States",
+          "languages": [
+            "Spanish"
+          ],
+          "languageName": "Spanish",
+          "matched": true,
+          "checked": 1795876733265,
+          "working": false,
+          "error": "failed to connect to /168.228.44.241 (port 9998) from /192.168.68.108 (port 36092) after 5000ms",
+          "streams": 1,
+          "reachable": false
+        }
+      ]
+    },
+    {
+      "id": "401882796",
+      "name": "Rayo Vallecano at Real Betis",
+      "start": 1795870800000,
+      "league": "esp.1",
+      "state": "in",
+      "broadcasts": [
+        {
+          "name": "ESPN Deportes",
+          "region": "us",
+          "language": "en"
+        },
+        {
+          "name": "ESPN+",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 2,
+      "reachableChannels": 1,
+      "channels": [
+        {
+          "id": "f4d37acb3ffe9862a1f01c3f",
+          "name": "ESPN Latin America (Colombia)",
+          "logo": "",
+          "source": "Yoink checked alternatives",
+          "guideId": "ESPNLatinAmerica.us@Colombia",
+          "country": "CO",
+          "countryName": "Colombia",
+          "languages": [
+            "Spanish"
+          ],
+          "languageName": "Spanish",
+          "matched": true,
+          "checked": 1795876721612,
+          "working": true,
+          "error": null,
+          "streams": 2,
+          "reachable": true
+        },
+        {
+          "id": "41a55a3477473efccdd0f2c3",
+          "name": "ESPN Deportes HD (720p)",
+          "logo": "https://imgx.fubo.tv/station_logos/espn-hd-deportes_c.png",
+          "source": "Community sports",
+          "guideId": "ESPNDeportes.us@HD",
+          "country": "US",
+          "countryName": "United States",
+          "languages": [
+            "Spanish"
+          ],
+          "languageName": "Spanish",
+          "matched": true,
+          "checked": 1795876733265,
+          "working": false,
+          "error": "failed to connect to /168.228.44.241 (port 9998) from /192.168.68.108 (port 36092) after 5000ms",
+          "streams": 1,
+          "reachable": false
+        }
+      ]
+    },
+    {
+      "id": "401882790",
+      "name": "Athletic Club at Málaga",
+      "start": 1795878900000,
+      "league": "esp.1",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "ESPN Deportes",
+          "region": "us",
+          "language": "en"
+        },
+        {
+          "name": "ESPN+",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 1,
+      "reachableChannels": 0,
+      "channels": [
+        {
+          "id": "41a55a3477473efccdd0f2c3",
+          "name": "ESPN Deportes HD (720p)",
+          "logo": "https://imgx.fubo.tv/station_logos/espn-hd-deportes_c.png",
+          "source": "Community sports",
+          "guideId": "ESPNDeportes.us@HD",
+          "country": "US",
+          "countryName": "United States",
+          "languages": [
+            "Spanish"
+          ],
+          "languageName": "Spanish",
+          "matched": true,
+          "checked": 1795876733265,
+          "working": false,
+          "error": "failed to connect to /168.228.44.241 (port 9998) from /192.168.68.108 (port 36092) after 5000ms",
+          "streams": 1,
+          "reachable": false
+        }
+      ]
+    },
+    {
+      "id": "401882793",
+      "name": "Atlético Madrid at Elche",
+      "start": 1795887000000,
+      "league": "esp.1",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "ESPN Deportes",
+          "region": "us",
+          "language": "en"
+        },
+        {
+          "name": "ESPN+",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 1,
+      "reachableChannels": 0,
+      "channels": [
+        {
+          "id": "41a55a3477473efccdd0f2c3",
+          "name": "ESPN Deportes HD (720p)",
+          "logo": "https://imgx.fubo.tv/station_logos/espn-hd-deportes_c.png",
+          "source": "Community sports",
+          "guideId": "ESPNDeportes.us@HD",
+          "country": "US",
+          "countryName": "United States",
+          "languages": [
+            "Spanish"
+          ],
+          "languageName": "Spanish",
+          "matched": true,
+          "checked": 1795876733265,
+          "working": false,
+          "error": "failed to connect to /168.228.44.241 (port 9998) from /192.168.68.108 (port 36092) after 5000ms",
+          "streams": 1,
+          "reachable": false
+        }
+      ]
+    },
+    {
+      "id": "401882789",
+      "name": "Alavés at Real Madrid",
+      "start": 1795896000000,
+      "league": "esp.1",
+      "state": "pre",
+      "broadcasts": [
+        {
+          "name": "ESPN Deportes",
+          "region": "us",
+          "language": "en"
+        },
+        {
+          "name": "ESPN+",
+          "region": "us",
+          "language": "en"
+        }
+      ],
+      "listedChannels": 2,
+      "reachableChannels": 1,
+      "channels": [
+        {
+          "id": "f4d37acb3ffe9862a1f01c3f",
+          "name": "ESPN Latin America (Colombia)",
+          "logo": "",
+          "source": "Yoink checked alternatives",
+          "guideId": "ESPNLatinAmerica.us@Colombia",
+          "country": "CO",
+          "countryName": "Colombia",
+          "languages": [
+            "Spanish"
+          ],
+          "languageName": "Spanish",
+          "matched": true,
+          "checked": 1795876721612,
+          "working": true,
+          "error": null,
+          "streams": 2,
+          "reachable": true
+        },
+        {
+          "id": "41a55a3477473efccdd0f2c3",
+          "name": "ESPN Deportes HD (720p)",
+          "logo": "https://imgx.fubo.tv/station_logos/espn-hd-deportes_c.png",
+          "source": "Community sports",
+          "guideId": "ESPNDeportes.us@HD",
+          "country": "US",
+          "countryName": "United States",
+          "languages": [
+            "Spanish"
+          ],
+          "languageName": "Spanish",
+          "matched": true,
+          "checked": 1795876733265,
+          "working": false,
+          "error": "failed to connect to /168.228.44.241 (port 9998) from /192.168.68.108 (port 36092) after 5000ms",
+          "streams": 1,
+          "reachable": false
+        }
+      ]
+    }
+  ],
+  "count": 144,
+  "listed": 30,
+  "reachable": 20,
+  "programmes": 3629,
+  "channels": 331,
+  "errors": [],
+  "meaning": "Reachable is a bounded media sample, not decoded match playback or a match-length success rate.",
+  "auditWindow": {
+    "start": "2026-11-28",
+    "days": 7,
+    "timezone": "Europe/London",
+    "scoreboardRequests": 112,
+    "scoreboardErrors": 0,
+    "configuredLeagues": [
+      "eng.1",
+      "eng.2",
+      "eng.3",
+      "eng.4",
+      "eng.5",
+      "sco.1",
+      "sco.2",
+      "sco.3",
+      "sco.4",
+      "wal.1",
+      "nir.1",
+      "eng.w.1",
+      "esp.1",
+      "ger.1",
+      "ita.1",
+      "fra.1"
+    ]
+  },
+  "device": "TCL_32V5D-UK / Fire OS 14 / ARMv7",
+  "scope": "Known coverage at audit time, including future fixtures whose programme guides may not yet be complete.",
+  "targetStatus": "99% match playback success has not been achieved or demonstrated with the available public feeds.",
+  "matchPlaybackSuccessRate": null,
+  "nativeFeedAudit": {
+    "publicCandidates": 125,
+    "recognisableMediaSamples": 41,
+    "nativeCandidates": 23,
+    "nativePassed": 19,
+    "minimumDecodedSeconds": 12,
+    "minimumDisplayedFrames": 11,
+    "note": "Short decoded channel checks; not confirmation of the exact fixture, visual channel identity or match-length stability."
+  },
+  "byLeague": [
+    {
+      "league": "eng.1",
+      "fixtures": 19,
+      "withChannelListing": 7,
+      "withReachableListedFeed": 6,
+      "note": ""
+    },
+    {
+      "league": "eng.2",
+      "fixtures": 12,
+      "withChannelListing": 4,
+      "withReachableListedFeed": 2,
+      "note": ""
+    },
+    {
+      "league": "eng.3",
+      "fixtures": 23,
+      "withChannelListing": 0,
+      "withReachableListedFeed": 0,
+      "note": ""
+    },
+    {
+      "league": "eng.4",
+      "fixtures": 23,
+      "withChannelListing": 0,
+      "withReachableListedFeed": 0,
+      "note": ""
+    },
+    {
+      "league": "eng.5",
+      "fixtures": 12,
+      "withChannelListing": 0,
+      "withReachableListedFeed": 0,
+      "note": ""
+    },
+    {
+      "league": "sco.1",
+      "fixtures": 12,
+      "withChannelListing": 0,
+      "withReachableListedFeed": 0,
+      "note": ""
+    },
+    {
+      "league": "sco.2",
+      "fixtures": 3,
+      "withChannelListing": 0,
+      "withReachableListedFeed": 0,
+      "note": ""
+    },
+    {
+      "league": "sco.3",
+      "fixtures": 0,
+      "withChannelListing": 0,
+      "withReachableListedFeed": 0,
+      "note": "An empty schedule is an empty API response, not proof that no fixtures exist elsewhere."
+    },
+    {
+      "league": "sco.4",
+      "fixtures": 0,
+      "withChannelListing": 0,
+      "withReachableListedFeed": 0,
+      "note": "An empty schedule is an empty API response, not proof that no fixtures exist elsewhere."
+    },
+    {
+      "league": "wal.1",
+      "fixtures": 0,
+      "withChannelListing": 0,
+      "withReachableListedFeed": 0,
+      "note": "An empty schedule is an empty API response, not proof that no fixtures exist elsewhere."
+    },
+    {
+      "league": "nir.1",
+      "fixtures": 0,
+      "withChannelListing": 0,
+      "withReachableListedFeed": 0,
+      "note": "An empty schedule is an empty API response, not proof that no fixtures exist elsewhere."
+    },
+    {
+      "league": "eng.w.1",
+      "fixtures": 0,
+      "withChannelListing": 0,
+      "withReachableListedFeed": 0,
+      "note": "An empty schedule is an empty API response, not proof that no fixtures exist elsewhere."
+    },
+    {
+      "league": "esp.1",
+      "fixtures": 12,
+      "withChannelListing": 11,
+      "withReachableListedFeed": 4,
+      "note": ""
+    },
+    {
+      "league": "ger.1",
+      "fixtures": 9,
+      "withChannelListing": 2,
+      "withReachableListedFeed": 2,
+      "note": ""
+    },
+    {
+      "league": "ita.1",
+      "fixtures": 10,
+      "withChannelListing": 4,
+      "withReachableListedFeed": 4,
+      "note": ""
+    },
+    {
+      "league": "fra.1",
+      "fixtures": 9,
+      "withChannelListing": 2,
+      "withReachableListedFeed": 2,
+      "note": ""
+    }
+  ]
+}

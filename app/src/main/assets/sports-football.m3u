@@ -41,3 +41,43 @@ https://bl.rutube.ru/livestream/362d68a2d5d5b48dbf23522573e64d57/index.m3u8?s=4v
 #EXTINF:-1 tvg-id="SkySportsTennis.uk" tvg-country="GB" group-title="Football",Sky Sports Tennis
 #EXTVLCOPT:http-user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36
 https://bl.rutube.ru/livestream/5f5dc9d64b43dfc740e92f2bdf2b0d38/index.m3u8?s=h0T9D2eL-szjA3bXeL_SoA&e=2095854005&scheme=https
+#EXTINF:-1 tvg-id="DAZN3.uk@Portugal" tvg-country="PT" tvg-language="Portuguese" group-title="Football",DAZN 3 (Portugal)
+http://23.237.104.106:8080/DAZN_3/index.m3u8
+#EXTINF:-1 tvg-id="DAZNF1.uk@Spain" tvg-country="ES" tvg-language="Spanish" group-title="Football",DAZN F1 (Spain)
+http://45.134.141.161:2200/ARG/Formula_1_HD/index.m3u8
+#EXTINF:-1 tvg-id="ESPNPremium.ar@SD" tvg-country="AR" tvg-language="Spanish" group-title="Football",ESPN Premium
+http://45.134.141.161:2200/ARG/ESPN_Premium_Argentina_HD/tracks-v1a1/mono.m3u8
+#EXTINF:-1 tvg-id="TNTSports.ar@SD" tvg-country="AR" tvg-language="Spanish" group-title="Football",TNT Sports
+http://181.78.79.131:8000/play/a0mo
+#EXTINF:-1 tvg-id="SportTV.by@SD" tvg-country="BY" tvg-language="Belarusian" group-title="Football",Sport TV
+http://media1.skifnet.by/sporttv/index.m3u8
+#EXTINF:-1 tvg-id="ESPN.br@SD" tvg-country="BR" tvg-language="Portuguese" group-title="Football",ESPN
+http://181.78.197.59:8000/play/a07z/index.m3u8
+#EXTINF:-1 tvg-id="TNTSports.cl@SD" tvg-country="CL" tvg-language="Spanish" group-title="Football",TNT Sports
+http://205.235.6.29:8000/play/a0xa/index.m3u8
+#EXTINF:-1 tvg-id="TNTSportsPremium.cl@ArgentinaHD" tvg-country="AR" tvg-language="Spanish" group-title="Football",TNT Sports Premium (ArgentinaHD)
+http://181.78.79.131:8000/play/a0q9
+#EXTINF:-1 tvg-id="SetantaSports3.ge@SD" tvg-country="GE" tvg-language="Georgian" group-title="Football",Setanta Sports 3
+http://85.117.61.84/setanta3/index.m3u8
+#EXTINF:-1 tvg-id="SetantaSportsPlusGeorgia.ge@SD" tvg-country="GE" tvg-language="English;Georgian" group-title="Football",Setanta Sports+ Georgia
+http://85.117.61.84/setanta2/index.m3u8
+#EXTINF:-1 tvg-id="SkySports1.mx@SD" tvg-country="MX" tvg-language="Spanish" group-title="Football",Sky Sports 1
+http://45.228.234.9:8000/play/a06b/index.m3u8
+#EXTINF:-1 tvg-id="ElevenSports2.pl@SD" tvg-country="PL" tvg-language="English" group-title="Football",Eleven Sports 2
+http://92.114.85.87:8002/play/a00f/index.m3u8
+#EXTINF:-1 tvg-id="ArenaSport1.sk@SD" tvg-country="SK" tvg-language="Czech;Slovak" group-title="Football",Arena Sport 1
+#EXTVLCOPT:http-user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.3
+http://88.212.15.50/live/test_arenasport/playlist.m3u8
+#EXTINF:-1 tvg-id="ArenaSport2.sk@SD" tvg-country="SK" tvg-language="Slovak" group-title="Football",Arena Sport 2
+#EXTVLCOPT:http-user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.3
+http://88.212.15.50/live/test_arenasport_dva/playlist.m3u8
+#EXTINF:-1 tvg-id="CanalPlusSport2SK.sk@SD" tvg-country="SK" tvg-language="Slovak" group-title="Football",Canal+ Sport 2 SK
+http://rpprod.hbbtv.cdn.cra.cz:8080/hbbTV/cme-sk-canal-plus-sport2/live_fullhd?offsetSeconds=0
+#EXTINF:-1 tvg-id="CanalPlusSportSK.sk@SD" tvg-country="SK" tvg-language="Slovak" group-title="Football",Canal+ Sport SK
+http://rpprod.hbbtv.cdn.cra.cz:8080/hbbTV/cme-sk-canal-plus-sport/live_fullhd?offsetSeconds=0
+#EXTINF:-1 tvg-id="ESPN2LatinAmerica.us@Colombia" tvg-country="CO" tvg-language="Spanish" group-title="Football",ESPN 2 Latin America (Colombia)
+http://38.211.118.56:50002/play/a0fa/index.m3u8
+#EXTINF:-1 tvg-id="ESPN5LatinAmerica.us@South" tvg-country="US" tvg-language="Spanish" group-title="Football",ESPN 5 Latin America (South)
+http://181.78.12.119:16123/play/ch19/index.m3u8
+#EXTINF:-1 tvg-id="ESPNLatinAmerica.us@Colombia" tvg-country="CO" tvg-language="Spanish" group-title="Football",ESPN Latin America (Colombia)
+http://181.78.211.244:8005/play/a08q/index.m3u8

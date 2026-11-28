@@ -37,11 +37,11 @@ class SportsTest {
         val server:NanoHTTPD=object:NanoHTTPD("127.0.0.1",0){override fun serve(s:IHTTPSession):Response{
             if(s.uri.endsWith("/teams"))return newFixedLengthResponse(teams.toString())
             if(s.uri.contains("scoreboard")||s.uri.contains("schedule"))return newFixedLengthResponse(json("leagues" to JSONArray(listOf(json("name" to "Premier League","slug" to "eng.1"))),"events" to JSONArray(listOf(event()))).toString())
-            if(s.uri=="/channels.m3u")return newFixedLengthResponse("#EXTM3U\n"+listOf("/primary.mp4","/backup.mp4","/dead.mp4").joinToString("\n"){url->"#EXTINF:-1 tvg-id=\"ESPN.co@${url.hashCode()}\",Sports $url\n$origin$url"}+"\n#EXTINF:-1 tvg-id=\"Alternate.uk\" tvg-country=\"UK\",Alternate Sports\n$origin/alternate.mp4\n#EXTINF:-1 tvg-id=\"Wrong.uk\",Wrong Sports\n$origin/wrong.mp4\n#EXTINF:-1 tvg-id=\"SkyFixture.uk\" tvg-country=\"GB\",Sky Sports fixture\n$origin/html.mp4\n#EXTINF:-1 tvg-id=\"Slow.uk\",Slow Sports\n$origin/slow.mp4")
+            if(s.uri=="/channels.m3u")return newFixedLengthResponse("#EXTM3U\n"+listOf("/primary.mp4","/backup.mp4","/dead.mp4").joinToString("\n"){url->"#EXTINF:-1 tvg-id=\"ESPN.co@${if(url.contains("primary")) "HD" else if(url.contains("backup")) "SD" else "1080p"}\",Sports $url\n$origin$url"}+"\n#EXTINF:-1 tvg-id=\"Alternate.uk\" tvg-country=\"UK\",Alternate Sports\n$origin/alternate.mp4\n#EXTINF:-1 tvg-id=\"Wrong.uk\",Wrong Sports\n$origin/wrong.mp4\n#EXTINF:-1 tvg-id=\"SkyFixture.uk\" tvg-country=\"GB\",Sky Sports fixture\n$origin/html.mp4\n#EXTINF:-1 tvg-id=\"Slow.uk\",Slow Sports\n$origin/slow.mp4")
             if(s.uri=="/guide.xml"){
                 fun stamp(t:Long)=DateTimeFormatter.ofPattern("yyyyMMddHHmmss Z").withZone(ZoneOffset.UTC).format(Instant.ofEpochMilli(t))
                 val range="start=\"${stamp(kickoff-300000)}\" stop=\"${stamp(kickoff+7200000)}\""
-                return newFixedLengthResponse("<tv><programme channel=\"ESPN.co\" $range><title>Arsenal vs. Chelsea</title></programme><programme channel=\"Alternate.uk\" $range><title>Arsenal vs Chelsea</title></programme><programme channel=\"Wrong.uk\" $range><title>Arsenal vs Manchester City</title></programme></tv>")
+                return newFixedLengthResponse("<?xml version=\"1.0\"?><!DOCTYPE tv SYSTEM \"xmltv.dtd\"><tv><programme channel=\"ESPN.co\" $range><title>Arsenal vs. Chelsea</title></programme><programme channel=\"Alternate.uk\" $range><title>Arsenal vs Chelsea</title></programme><programme channel=\"Wrong.uk\" $range><title>Arsenal vs Manchester City</title></programme></tv>")
             }
             if(s.uri=="/html.mp4")return newFixedLengthResponse(Response.Status.OK,"text/html","<!doctype html><html>Not a video</html>")
             if(s.uri=="/dead.mp4"||s.uri in broken)return newFixedLengthResponse(Response.Status.NOT_FOUND,"text/plain","Unavailable")
@@ -74,6 +74,16 @@ class SportsTest {
                 val channelList=f.sports.channels(json("event" to "401999991"));assertEquals("Both teams and guide aliases must match, while the wrong opponent is excluded",2,channelList.getInt("matched"))
                 assertTrue(channelList.getJSONArray("channels").objects().any{it.optString("countryName")=="United Kingdom"})
                 assertTrue(channelList.getJSONArray("channels").objects().any{it.optInt("streams")==3})
+                val savedPlaylists = app.store.arrayAt("playlists").toString()
+                val imported = Sports(app, "${f.origin}/imported-api", emptyList())
+                try {
+                    app.store.put("playlists", JSONArray(listOf(json("name" to "Generated local guide", "guide" to "${f.origin}/guide.xml", "channels" to JSONArray(listOf(json("name" to "ESPN fixture", "guideId" to "ESPN.co", "url" to "${f.origin}/backup.mp4")))))))
+                    assertTrue("An explicitly imported LAN guide must work without allowing private public-source URLs", imported.channels(JSONObject()).getInt("guides") > 0)
+                } finally { app.store.put("playlists", JSONArray(savedPlaylists)); imported.close(); File(app.cacheDir,"Sports/${Sports.id(imported.apiRoot)}").deleteRecursively() }
+                val international = f.sports.parsePlaylist("#EXTM3U\n#EXTINF:-1 tvg-id=\"FIFAPlus.uk@French\" tvg-language=\"fr\",FIFA Sports\n${f.origin}/french.mp4\n#EXTINF:-1 tvg-id=\"FIFAPlus.uk@English\" tvg-language=\"en\",FIFA Sports\n${f.origin}/english.mp4", "Fixture", true)
+                assertEquals(listOf("French"), international[0].languages)
+                assertEquals(listOf("English"), international[1].languages)
+                assertNotEquals(SportsIdentity.guide(international[0].guideId), SportsIdentity.guide(international[1].guideId))
                 val sky=channelList.getJSONArray("channels").objects().first{it.getString("name")=="Sky Sports fixture"}
                 val rejected=runCatching{f.sports.prepare(json("channel" to sky.getString("id")))}.exceptionOrNull()
                 assertTrue("Bad Sky links must explain the actual failure",rejected?.message?.contains("webpage instead of video")==true)

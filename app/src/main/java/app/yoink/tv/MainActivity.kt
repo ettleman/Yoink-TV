@@ -399,7 +399,7 @@ class MainActivity : Activity() {
                     if (list.isEmpty()) { Toast.makeText(this, "No other channels currently list this game.", Toast.LENGTH_LONG).show(); showControls(); return@runOnUiThread }
                     val selected = list.indexOfFirst { row -> row.optString("id") == context.optString("channel") || row.optJSONArray("variants")?.let { v -> (0 until v.length()).any { v.optString(it) == context.optString("channel") } } == true }
                     val dialog = AlertDialog.Builder(this).setTitle("This game · Choose channel")
-                        .setSingleChoiceItems(list.map { "${it.optString("name")} · ${it.optString("countryName")}" }.toTypedArray(), selected) { d, index ->
+                        .setSingleChoiceItems(list.map { "${it.optString("name")} · ${it.optString("languageName", "Language unknown")} · ${it.optString("countryName")}" }.toTypedArray(), selected) { d, index ->
                             d.dismiss(); switchSportsChannel(event, list[index].getString("id"))
                         }.setNeutralButton("Playback settings") { _, _ -> trackMenu(true) }.setNegativeButton("Keep watching", null).create()
                     dialog.setOnDismissListener { if (playerOpen && !sourceSwitching) showControls() }
@@ -492,8 +492,10 @@ class MainActivity : Activity() {
     }
     private fun sportsInfo(result: JSONObject, automatic: Boolean = result.optBoolean("automatic")): JSONObject {
         val event = result.optJSONObject("event")
-        return json("url" to result.getString("url"), "name" to result.getString("name"), "key" to "sports:${event?.optString("id") ?: result.getJSONObject("channel").getString("id")}", "live" to true,
-            "sports" to json("event" to event?.optString("id"), "channel" to result.getJSONObject("channel").getString("id"), "automatic" to automatic, "relay" to result.optBoolean("relay"), "agent" to result.optString("agent"), "referrer" to result.optString("referrer")))
+        val channel = result.getJSONObject("channel")
+        val language = channel.optString("languageName", "Language unknown")
+        return json("url" to result.getString("url"), "name" to "${result.getString("name")} · $language", "key" to "sports:${event?.optString("id") ?: channel.getString("id")}", "live" to true,
+            "sports" to json("event" to event?.optString("id"), "channel" to channel.getString("id"), "languageName" to language, "countryName" to channel.optString("countryName"), "automatic" to automatic, "relay" to result.optBoolean("relay"), "agent" to result.optString("agent"), "referrer" to result.optString("referrer")))
     }
     private fun adaptSports(): Boolean {
         val sports = mediaInfo.optJSONObject("sports") ?: return false
@@ -587,7 +589,7 @@ class MainActivity : Activity() {
         if (track.width <= 0 || track.height <= 0) return
         shownResolution = "${track.width} × ${track.height}"
         if (mediaInfo.optBoolean("cast")) fitCastVideo()
-        resolutionBadge.text = shownResolution; resolutionBadge.visibility = View.VISIBLE
+        resolutionBadge.text = shownResolution + mediaInfo.optJSONObject("sports")?.let { " · ${it.optString("languageName", "Language unknown")}" }.orEmpty(); resolutionBadge.visibility = View.VISIBLE
         handler.postDelayed({ resolutionBadge.visibility = View.GONE }, 3500)
     }
     private fun receiver(): AirPlayReceiver {

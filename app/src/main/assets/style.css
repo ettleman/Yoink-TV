@@ -268,3 +268,5 @@ body:not(.phone-remote) .sports-page .sports-match-bottom p{margin:5px 0 2px}
 .sports-page #sportsFixtures>.empty{height:100%;margin:0;padding:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
 .sports-page .empty>svg{display:none}.sports-page .empty h2{font-size:16px;margin:0}.sports-page .empty p{font-size:12px}.sports-page .empty button{min-height:32px;margin:0;padding:6px 14px;font-size:12px}
 .sports-page .sports-heading>div{min-width:0;max-width:100%}.sports-page .sports-heading h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+
+.sports-broadcasters{padding:12px;border:1px solid #ffffff18;border-radius:14px;margin:14px 0}.sports-broadcasters strong{font-size:12px}.sports-broadcasters p{margin:6px 0;overflow-wrap:anywhere}

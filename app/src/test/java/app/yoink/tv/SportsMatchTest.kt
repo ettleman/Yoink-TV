@@ -34,4 +34,13 @@ class SportsMatchTest {
         assertEquals(0L,SportsMatch.xmlTime("invalid"))
         assertTrue(SportsMatch.mentions("Brighton & Hove Albion v Bournemouth",SportsMatch.names("AFC Bournemouth")))
     }
+    @Test fun internationalDescriptionsAndChampionshipAbbreviationsWorkWithoutAcceptingReplays() {
+        fun match(text: String, duration: Long = 7200000L) = SportsMatch.programmeMatches(text,
+            SportsMatch.names("Preston North End"), SportsMatch.names("Norwich City"), kickoff, kickoff - 300000, kickoff + duration)
+        assertTrue(match("Retransmission en direct : Preston - Norwich"))
+        assertFalse(match("Rediffusion Preston - Norwich"))
+        assertFalse(match("Preston - Norwich", 600000))
+        assertTrue(SportsMatch.programmeMatches("Bayern München - Francfort", SportsMatch.names("Bayern Munich"), SportsMatch.names("Eintracht Frankfurt"), kickoff, kickoff, kickoff + 7200000))
+        assertFalse(SportsMatch.mentions("Paris FC vs Lille", SportsMatch.names("Paris Saint-Germain", listOf("Paris"))))
+    }
 }

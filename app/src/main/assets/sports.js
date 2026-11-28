@@ -63,22 +63,41 @@ async function playSports(e,channel=''){
     preparing=null;closeModal();if(isRemote)await updateRemotePlayer();
   }catch(error){if(request!==sourceVersion)return;preparing=null;closeModal();await sportsChannels(e?.id||'');toast(error.message);}
 }
+function sportsBroadcasters(event){
+  if(!event?.broadcasts?.length)return '';
+  const rows=event.broadcasts.map(b=>[b.name,b.region?.toUpperCase(),b.language].filter(Boolean).join(' · '));
+  return `<div class="sports-broadcasters"><strong>Listed broadcasters</strong><p class="muted small">${rows.map(esc).join('<br>')}</p><p class="muted small">A service listing is not a verified playable channel.</p></div>`;
+}
 async function sportsChannels(eventId='',refresh=false){
   const version=++sourceVersion;focusedBeforeOverlay=document.activeElement;sportsDrawer={event:eventId,data:null};
   $('#drawer').hidden=false;$('#shade').hidden=false;$('#drawer').innerHTML=loading(refresh?'Refreshing channels…':'Loading channels…');
   try{
     if(refresh)await api('sportsRefresh');const result=await api('sportsChannels',{event:eventId});if(version!==sourceVersion||$('#drawer').hidden)return;
     sportsDrawer.data=result;
-    $('#drawer').innerHTML=`<div class="drawer-head"><div><span class="eyebrow">${result.event?'Match coverage':'Live TV · Anytime'}</span><h2>${result.event?esc(result.event.home.short+' v '+result.event.away.short):'Channels by country'}</h2></div>${sportsIcon('Close',closeDrawer,'close')}</div><p class="muted small">${result.event?(result.matched?'Channels listing this match appear first.':'No programme guide confirms this match yet. Other channels are available below.'):'Choose a broadcast country, then a channel. A match is never required.'}</p><div class="field sports-channel-search">${icon('search')}<input id="sportsChannelSearch" type="search" placeholder="Find a channel or country…" aria-label="Find a sports channel"></div><div id="sportsChannelResults"></div><p class="muted small sports-source-note">${result.count} channels · ${result.guides?'Programme guide connected':'No guide available'}${result.errors.length?' · Some sources unavailable':''}</p>${button('Refresh channels',()=>sportsChannels(eventId,true),'soft')}`;
-    renderSportsChannels('');$('#sportsChannelSearch').oninput=e=>renderSportsChannels(e.target.value);focusFirst($('#drawer'));
+    $('#drawer').innerHTML=`<div class="drawer-head"><div><span class="eyebrow">${result.event?'Match coverage':'Live TV · Anytime'}</span><h2>${result.event?esc(result.event.home.short+' v '+result.event.away.short):'Channels by country'}</h2></div>${sportsIcon('Close',closeDrawer,'close')}</div><p id="sportsMatchHint" class="muted small">${result.event?(result.matched?'Channels listing this match appear first.':'No available feed is confirmed for this match yet. Listed broadcasters and other channels are below.'):'Choose a broadcast country, then a channel. A match is never required.'}</p>${sportsBroadcasters(result.event)}<div class="field sports-channel-search">${icon('search')}<input id="sportsChannelSearch" type="search" placeholder="Channel, country or language…" aria-label="Find a sports channel"></div><div id="sportsChannelResults"></div><p class="muted small sports-source-note">${result.count} channels · ${result.guides?'Programme guide connected':'No guide available'}${result.errors.length?' · Some sources unavailable':''}<br>Languages are from channel listings; actual audio may differ.</p>${button('Refresh channels',()=>sportsChannels(eventId,true),'soft')}`;
+    renderSportsChannels('');$('#sportsChannelSearch').oninput=e=>renderSportsChannels(e.target.value);focusFirst($('#drawer'));if(result.guidesUpdating)pollSportsGuides(version,eventId);
   }catch(error){if(version===sourceVersion){$('#drawer').innerHTML=`<h2>Channels unavailable</h2><p>${esc(error.message)}</p>${button('Try again',()=>sportsChannels(eventId),'primary')}${button('Close',closeDrawer)}`;focusFirst($('#drawer'));}}
+}
+function pollSportsGuides(version,eventId){
+  setTimeout(async()=>{
+    if(version!==sourceVersion||!sportsDrawer||$('#drawer').hidden)return;
+    try{
+      const result=await api('sportsChannels',{event:eventId});
+      if(version!==sourceVersion||!sportsDrawer||$('#drawer').hidden)return;
+      const old=focusKey(document.activeElement),inResults=!!document.activeElement.closest('#sportsChannelResults');
+      sportsDrawer.data=result;renderSportsChannels($('#sportsChannelSearch')?.value||'');
+      if(inResults)focusElement(findFocus(old,$('#drawer'))||$('#sportsChannelSearch'));
+      if(result.event&&$('#sportsMatchHint'))$('#sportsMatchHint').textContent=result.matched?'Channels listing this match appear first.':result.guidesUpdating?'Checking international programme guides…':'No available feed is confirmed for this match yet. Listed broadcasters and other channels are below.';
+      if(result.guidesUpdating)pollSportsGuides(version,eventId);
+    }catch{}
+  },3000);
 }
 function renderSportsChannels(query){
   const d=sportsDrawer?.data;if(!d)return;
-  const q=query.trim().toLowerCase(),list=d.channels.filter(c=>!q||`${c.name} ${c.countryName||''}`.toLowerCase().includes(q));
+  const q=query.trim().toLowerCase(),list=d.channels.filter(c=>!q||`${c.name} ${c.countryName||''} ${c.languageName||''}`.toLowerCase().includes(q));
   const groups=new Map();
   for(const c of list){const key=d.event&&c.matched?'Showing this match':c.countryName||'Country unknown';if(!groups.has(key))groups.set(key,[]);groups.get(key).push(c);}
-  $('#sportsChannelResults').innerHTML=groups.size?[...groups].map(([label,channels])=>`<section class="sports-country"><h3>${esc(label)}${d.event&&label!=='Showing this match'?' · programme unconfirmed':''}</h3>${channels.map(c=>`<article class="sports-channel">${img(c.logo)}<div><strong>${esc(c.name)}</strong><p class="muted small">${esc(c.countryName||'Country unknown')}${c.streams>1?' · '+c.streams+' streams':''}${c.error?' · '+esc(c.error):''}</p></div>${button(isRemote?'Play on TV':'Play',()=>playSports(d.event,c.id),c.matched?'primary':'','play')}</article>`).join('')}</section>`).join(''):'<p class="empty muted">No channels match your search.</p>';
+  $('#sportsChannelResults').innerHTML=groups.size?[...groups].map(([label,channels])=>`<section class="sports-country"><h3>${esc(label)}${d.event&&label!=='Showing this match'?' · programme unconfirmed':''}</h3>${channels.map(c=>`<article class="sports-channel">${img(c.logo)}<div><strong>${esc(c.name)}</strong><p class="muted small">${esc(c.languageName||'Language unknown')} · ${esc(c.countryName||'Country unknown')}${c.working===true?' · Video checked':c.working===false?' · Unavailable on last check':''}${c.streams>1?' · '+c.streams+' streams':''}${c.error?' · '+esc(c.error):''}</p></div>${button(isRemote?'Play on TV':'Play',()=>playSports(d.event,c.id),c.matched?'primary':'','play').replace('<button ',`<button data-key="sports-channel-${esc(c.id)}" `)}</article>`).join('')}</section>`).join(''):'<p class="empty muted">No channels match your search.</p>';
 }
 // A match is one remote stop: Left/Right move by card, Up always returns to the fixed filters.
 document.addEventListener('keydown',event=>{

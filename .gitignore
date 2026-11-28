@@ -6,3 +6,6 @@ local.properties
 signing.properties
 .DS_Store
 node_modules
+
+__pycache__/
+*.pyc
