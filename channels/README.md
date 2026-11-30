@@ -15,7 +15,7 @@ Checked on the physical TCL_32V5D-UK / Fire OS 14 on 28 November 2026:
 
 The per-link hashes, candidate indexes, date and measured startup times are in `verification.json`. Each successful native check required at least 12 seconds after first decoded picture/audio, more than ten displayed pictures, and continued frame advancement. These are short checks, not promises of match-length availability, distribution rights or regional access.
 
-No usable replacement was verified for Sky Sports Main Event/Football, TNT Sports 2–4, CBS Sports Network/Golazo, or the main subscription beIN services. Current candidates returned access denied, missing/non-video responses or unavailable endpoints. CBS's official Golazo/HQ live URLs also returned HTTP 403 on the tested TV/network. These services must not be reported as working. Exposed provider-account URLs were discarded, not distributed. beIN XTRA and NBC Sports NOW are distinct services and do not replace premium match coverage.
+In the 28 November sweep, no usable replacement was verified for Sky Sports Main Event/Football, TNT Sports 2–4, CBS Sports Network/Golazo, or the main subscription beIN services. See the 30 November follow-up below for two additions. Current candidates returned access denied, missing/non-video responses or unavailable endpoints. CBS's official Golazo/HQ live URLs also returned HTTP 403 on the tested TV/network. These services must not be reported as working. Exposed provider-account URLs were discarded, not distributed. beIN XTRA and NBC Sports NOW are distinct services and do not replace premium match coverage.
 
 For a new candidate, verify the exact channel and country, reject account credentials, probe bounded media bytes, then run the opt-in `PublicChannelAuditTest` on the device with an explicit `channelAuditUrl`. Its JSON endpoint supplies a single `playlist` URL. The test writes only names/hashes/results to `channel-audit.json` in the app's external test directory. Ordinary fixture tests skip it. Keep any diagnostic connection details outside the repository, and remove generated test files afterward.
 
@@ -31,3 +31,21 @@ A separate public-directory sweep tested 125 global feed candidates. Forty-one r
 The curated list now has 36 stream alternatives. Language metadata comes from the public channel/feed directory, not speech recognition; it can differ from the selected audio track. The hardware video capture limitation remains, and short decoding tests do not establish exact programme identity or match-length reliability.
 
 A separately dated full-schedule audit is recorded in `coverage-2026-11-28.json`. It separates exact match listings, reachable media samples and native channel checks. A broadcaster listing alone does not establish usable coverage; future fixtures are never counted as successfully watched matches. Public-directory coverage does not support a 99% match-success claim.
+
+
+## Forum and public-list follow-up (0.8.1, 30 November)
+
+The follow-up read 86 public source files and checked 456 distinct root addresses (465 URL/header variants). Forum and Reddit suggestions were leads, not evidence of working playback. Of 34 sample-positive or retried candidates rechecked on 30 November, 28 still returned recognisable media; most were duplicate links, existing alternatives or mislabelled services. The sanitized counts, native results and exclusions are in `research-2026-11-30.json`.
+
+Two links were added, bringing the supplement to 38:
+
+- **Sky Sports Main Event (UK):** the first native attempt timed out. A second attempt displayed 3,024 frames and decoded audio for at least 60 seconds. A bounded visual sample showed Ref Watch, consistent with the separately dated Main Event listing at 11:00. The sample was a shared Sky Sports News simulcast; this does not establish future match-length availability or every future programme's identity.
+- **beIN SPORTS 1 (feed unconfirmed):** branding was visible in bounded samples on both 28 and 30 November. The native test displayed 1,724 frames and decoded audio for at least 60 seconds. Spoken language and regional feed could not be confirmed, so both remain unconfirmed. This entry has a distinct guide identity and appears under Country unknown; it is available through Channels but deliberately does not claim automatic fixture coverage.
+
+The previously curated Sky Premier League and Action links also passed 60-second rechecks. They are not new channels. A Sky Sports+ candidate decoded successfully but is omitted because its exact channel identity could not be corroborated. A source labelled beIN Spanish actually displayed ESPN 2; other purported premium beIN links resolved to beIN XTRA. These were not added as premium replacements.
+
+No usable Fubo Canada, Sky Sports Football, TNT Sports 2–4, CBS Sports Network or CBS Golazo replacement was verified on this TV/network. US Fubo candidates do not establish Canadian Premier League coverage. The checked Fubo candidates were unavailable or used an unsupported encrypted format. Account/session links and DRM-key entries were excluded. A working sample is not evidence of a 99% match-success rate.
+
+Exact compact UK XMLTV labels (`SkySpMainEvHD`, `SkySpActionHD`, `SkySpPLHD`, `SkySpFballHD`) now resolve to their corresponding UK identities. The aliases remain country scoped and do not merge regional or language feeds.
+
+For a longer opt-in native check, pass `channelAuditSeconds=60` (allowed range 12–120). Inspect each result's `working` field: an overall successful audit test means the audit completed, not that all candidate channels worked.

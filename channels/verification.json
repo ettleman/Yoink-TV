@@ -9,7 +9,14 @@
     "decodedAudio": true,
     "minimumDecodedSeconds": 12,
     "startupMs": 2722,
-    "candidateSource": "https://raw.githubusercontent.com/BuddyChewChew/My-Streams/8c4c02c5bb67e4cb0a483d18d0e9c4fc4c79121c/tv.m3u"
+    "candidateSource": "https://raw.githubusercontent.com/BuddyChewChew/My-Streams/8c4c02c5bb67e4cb0a483d18d0e9c4fc4c79121c/tv.m3u",
+    "recheck": {
+      "minimumDecodedSeconds": 60,
+      "startupMs": 2690,
+      "frames": 3025,
+      "working": true,
+      "checked": "2026-11-30"
+    }
   },
   {
     "channel": "TNT Sports 1",
@@ -129,7 +136,14 @@
     "decodedAudio": true,
     "minimumDecodedSeconds": 12,
     "startupMs": 2842,
-    "candidateSource": "https://raw.githubusercontent.com/BuddyChewChew/My-Streams/8c4c02c5bb67e4cb0a483d18d0e9c4fc4c79121c/tv.m3u"
+    "candidateSource": "https://raw.githubusercontent.com/BuddyChewChew/My-Streams/8c4c02c5bb67e4cb0a483d18d0e9c4fc4c79121c/tv.m3u",
+    "recheck": {
+      "minimumDecodedSeconds": 60,
+      "startupMs": 2632,
+      "frames": 3012,
+      "working": true,
+      "checked": "2026-11-30"
+    }
   },
   {
     "channel": "Sky Sports F1",
@@ -508,5 +522,43 @@
     "startupMs": 5620,
     "candidateSource": "https://iptv-org.github.io/api/streams.json",
     "identityNote": "Identity/languages from the public directory; hardware video is not visible in TV screenshots."
+  },
+  {
+    "channel": "Sky Sports Main Event",
+    "guideId": "SkySportsMainEvent.uk",
+    "country": "GB",
+    "listedLanguages": [
+      "English"
+    ],
+    "streamId": "57ae514d94512f6a464850d8",
+    "checked": "2026-11-30",
+    "decodedVideo": true,
+    "decodedAudio": true,
+    "minimumDecodedSeconds": 60,
+    "startupMs": 5838,
+    "displayedFrames": 3024,
+    "candidateSource": "https://raw.githubusercontent.com/iprtl/m3u/983917134718436a0e43a807359af6a343322e8f/Freetv.m3u",
+    "identityNote": "Source identifies UK Main Event. A bounded decoded frame showed Ref Watch at 11:18 UTC; independently dated Main Event listings show Ref Watch at 11:00 on 30 November. This is a shared Sky Sports News simulcast, not proof of all future programmes.",
+    "guideSources": [
+      "https://www.tvguide.ie/channel/sky-sports-main-event/"
+    ],
+    "availabilityNote": "First native attempt timed out; a second attempt passed 60 seconds. Availability is intermittent."
+  },
+  {
+    "channel": "beIN SPORTS 1 (feed unconfirmed)",
+    "guideId": "YoinkbeINSports1@UnconfirmedFeed",
+    "country": "",
+    "listedLanguages": [
+      "Unconfirmed"
+    ],
+    "streamId": "7ecd52bd227d108f7e9312a4",
+    "checked": "2026-11-30",
+    "decodedVideo": true,
+    "decodedAudio": true,
+    "minimumDecodedSeconds": 60,
+    "startupMs": 11917,
+    "displayedFrames": 1724,
+    "candidateSource": "https://raw.githubusercontent.com/la22lo/sports/0e91ca5976b079b1054278ea56924e8941520000/futbol.m3u",
+    "identityNote": "Bounded decoded samples on 28 and 30 November show beIN SPORTS 1 branding. Region and spoken commentary are unconfirmed; the source flag alone is insufficient. Deliberately excluded from automatic fixture matching with a distinct unconfirmed-feed identity."
   }
 ]

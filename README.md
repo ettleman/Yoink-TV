@@ -89,6 +89,8 @@ Set `YOINK_TV_ABIS=armeabi-v7a` for the smaller TCL installer; leave it unset fo
 
 ## Verification
 
+The 0.8.1 channel follow-up adds Main Event and a separately labelled beIN Sports 1 feed after one-minute native checks, plus exact compact Sky guide aliases. See [channel verification and limitations](channels/README.md); the beIN region/language is unconfirmed and Main Event was intermittent during testing.
+
 `PlaybackSafetyTest` checks source matching and HTTP ranges. `StreamWindowTest` checks piece-window bounds. `BoundedStreamingTest` exercises an 8 GiB generated torrent with less free device space: exact ranges near the beginning/middle/end, backward reads, bounded storage, native picture/audio, pause/seek and cleanup.
 
 `SustainedStreamingTest` plays a generated three-minute 720p H.264/AAC clip through a shared 1 MiB/s rate limit, asserting bounded storage, actual video/audio output and multiple live window handovers without sustained stalls. Run `YOINK_TV_FIXTURE_HOST=<LAN-IP> node scripts/serve-paced-fixture.mjs <180-second-clip.mp4>` and pass `/paced.torrent` as `pacedFixtureUrl`. For a native torrent peer instead of the HTTP web seed, also pass `seedVideoUrl` pointing to an unrestricted copy of that same generated clip. Instrumentation alone creates and removes its local seed copy; the production player still uses only bounded windows. `SourceRecoveryTest` uses a real on-device torrent seed peer to exercise automatic replacement, saved position, mini-player state and manual/pause safeguards.

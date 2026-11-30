@@ -61,6 +61,13 @@ class SportsTest {
         val url=InstrumentationRegistry.getArguments().getString("sourceUrl");assumeTrue(url!=null)
         val activity=i.startActivitySync(Intent(i.targetContext,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as MainActivity
         val app=activity.application as YoinkApp
+        val metadata=SportsMetadata(app.assets.open("sports-metadata.json").bufferedReader().use{it.readText()})
+        for((alias,id) in mapOf("SkySpMainEvHD" to "skysportsmainevent.uk","SkySpActionHD" to "skysportsaction.uk","SkySpPLHD" to "skysportspremierleague.uk","SkySpFballHD" to "skysportsfootball.uk")){
+            assertEquals("Compact UK guide labels must resolve to the exact channel",id,metadata.resolve(alias,"GB"))
+            assertNull("A UK abbreviation must not identify a German channel",metadata.resolve(alias,"DE"))
+        }
+        assertEquals(listOf("Unconfirmed"),metadata.languages("YoinkbeINSports1@UnconfirmedFeed","Unconfirmed"))
+        assertNotEquals(SportsIdentity.guide("beINSports1.qa"),SportsIdentity.guide("YoinkbeINSports1@UnconfirmedFeed"))
         val oldPrefs=app.store.objectAt("sportsPreferences");val oldProgress=app.store.objectAt("progress").toString()
         val clip=app.catalog.http.newCall(Request.Builder().url(url!!).build()).execute().use{it.body!!.bytes()}
         Fixture(app,clip).use{f->

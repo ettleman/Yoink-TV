@@ -1,0 +1,92 @@
+{
+  "checked": "2026-11-30",
+  "initialSweepDate": "2026-11-28",
+  "sourceFiles": 86,
+  "uniqueRootAddresses": 456,
+  "requestVariants": 465,
+  "initialMediaSamples": 33,
+  "november30Rechecks": 34,
+  "november30MediaSamples": 28,
+  "nativeMinimumDecodedSeconds": 60,
+  "nativeResults": [
+    {
+      "name": "Sky Sports Action alternative",
+      "channel": "0a9a5ec22c99aa16c80afd80",
+      "minimumDecodedSeconds": 60,
+      "startupMs": 2632,
+      "video": true,
+      "audio": true,
+      "frames": 3012,
+      "working": true,
+      "stream": "0a9a5ec22c99aa16c80afd80"
+    },
+    {
+      "name": "Sky Sports Premier League alternative",
+      "channel": "7062d2796acabde8dcd1f32b",
+      "minimumDecodedSeconds": 60,
+      "startupMs": 2690,
+      "video": true,
+      "audio": true,
+      "frames": 3025,
+      "working": true,
+      "stream": "7062d2796acabde8dcd1f32b"
+    },
+    {
+      "name": "Sky Sports+ candidate",
+      "channel": "7e0e3abbbd55888da23efef8",
+      "minimumDecodedSeconds": 60,
+      "startupMs": 5042,
+      "video": true,
+      "audio": true,
+      "frames": 3023,
+      "working": true,
+      "stream": "7e0e3abbbd55888da23efef8"
+    },
+    {
+      "name": "beIN Sports 1 - language unconfirmed",
+      "channel": "7ecd52bd227d108f7e9312a4",
+      "minimumDecodedSeconds": 60,
+      "startupMs": 11917,
+      "video": true,
+      "audio": true,
+      "frames": 1724,
+      "working": true,
+      "stream": "7ecd52bd227d108f7e9312a4"
+    },
+    {
+      "name": "Sky Sports Main Event candidate",
+      "channel": "57ae514d94512f6a464850d8",
+      "minimumDecodedSeconds": 60,
+      "working": false,
+      "error": "Initial request timed out"
+    },
+    {
+      "name": "Sky Sports Main Event candidate",
+      "channel": "57ae514d94512f6a464850d8",
+      "minimumDecodedSeconds": 60,
+      "startupMs": 5838,
+      "video": true,
+      "audio": true,
+      "frames": 3024,
+      "working": true,
+      "stream": "57ae514d94512f6a464850d8"
+    }
+  ],
+  "addedStreamIds": [
+    "57ae514d94512f6a464850d8",
+    "7ecd52bd227d108f7e9312a4"
+  ],
+  "notAdded": {
+    "Sky Sports+": "Decoded AV but currently shows a Sky Sports News simulcast; independent channel identity not established.",
+    "mislabelledBeIN": "An ostensibly beIN Spanish source showed ESPN 2 branding; other beIN-labelled sources resolved to beIN XTRA.",
+    "Fubo": "No working Fubo Canada feed verified. Tested US candidates were unavailable or used an unsupported encrypted format.",
+    "otherMissingServices": "No verified usable replacement for Sky Sports Football, TNT Sports 2–4, CBS Sports Network or CBS Golazo on this TV/network."
+  },
+  "limits": [
+    "Short AV checks are not match-length availability tests.",
+    "Programme identity and exact-match guide coverage remain separate from decodable video.",
+    "An initial Main Event timeout demonstrates that this source is intermittent.",
+    "No 99% match-success claim is supported.",
+    "Exposed provider-account links, captured account/session credentials and DRM-key entries were excluded."
+  ]
+}

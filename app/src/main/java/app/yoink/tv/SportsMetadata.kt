@@ -16,7 +16,9 @@ internal class SportsMetadata(body: String) {
         mapOf("SkySp PL" to "skysportspremierleague.uk", "SkySp Fball" to "skysportsfootball.uk",
             "SkySp MainEv" to "skysportsmainevent.uk", "SkySp Action" to "skysportsaction.uk",
             "SkySp Cricket" to "skysportscricket.uk", "SkySp Golf" to "skysportsgolf.uk",
-            "SkySp F1" to "skysportsf1.uk", "SkySp Tennis" to "skysportstennis.uk").forEach { (alias, id) ->
+            "SkySp F1" to "skysportsf1.uk", "SkySp Tennis" to "skysportstennis.uk",
+            "SkySpMainEvHD" to "skysportsmainevent.uk", "SkySpActionHD" to "skysportsaction.uk",
+            "SkySpPLHD" to "skysportspremierleague.uk", "SkySpFballHD" to "skysportsfootball.uk").forEach { (alias, id) ->
             getOrPut("GB:" + SportsIdentity.name(alias)) { mutableSetOf() }.add(id)
         }
     }

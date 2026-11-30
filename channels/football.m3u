@@ -1,5 +1,5 @@
 #EXTM3U
-# Yoink channel alternatives checked on a physical TCL Fire OS TV, 2026-11-28.
+# Yoink channel alternatives checked on a physical TCL Fire OS TV; dates in verification.json.
 # These are distinct regional services. Availability can change; each play is checked again.
 #EXTINF:-1 tvg-id="SkySportsPremierLeague.uk" tvg-country="GB" group-title="Football",Sky Sports Premier League
 http://stream.bottledesk.net/p/AAxBRQEBc2c/index.m3u8
@@ -81,3 +81,11 @@ http://38.211.118.56:50002/play/a0fa/index.m3u8
 http://181.78.12.119:16123/play/ch19/index.m3u8
 #EXTINF:-1 tvg-id="ESPNLatinAmerica.us@Colombia" tvg-country="CO" tvg-language="Spanish" group-title="Football",ESPN Latin America (Colombia)
 http://181.78.211.244:8005/play/a08q/index.m3u8
+
+# Main Event: initial native request timed out; retry decoded picture/audio for 60 seconds, 2026-11-30.
+#EXTINF:-1 tvg-id="SkySportsMainEvent.uk" tvg-country="GB" tvg-language="en" group-title="Football",Sky Sports Main Event
+https://m3usmart4k.gojo45749.workers.dev?id=2963
+
+# Brand verified; regional feed and commentary are unconfirmed. Manual channel choice only.
+#EXTINF:-1 tvg-id="YoinkbeINSports1@UnconfirmedFeed" tvg-language="Unconfirmed" group-title="Football",beIN SPORTS 1 (feed unconfirmed)
+https://cp11.adabmedia.com/hls2/bein1.m3u8

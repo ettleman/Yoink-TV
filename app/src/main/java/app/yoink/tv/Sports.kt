@@ -58,7 +58,7 @@ class Sports(
         fun id(value: String) = MessageDigest.getInstance("SHA-256").digest(value.toByteArray()).take(12).joinToString("") { "%02x".format(it) }
     }
     private fun text(url: String, max: Int = 8 * 1024 * 1024): String {
-        client.newCall(Request.Builder().url(url).header("User-Agent", "YoinkTV/0.8.0").build()).execute().use { r ->
+        client.newCall(Request.Builder().url(url).header("User-Agent", "YoinkTV/${BuildConfig.VERSION_NAME}").build()).execute().use { r ->
             check(r.isSuccessful) { "Source returned ${r.code}" }
             val body = r.body ?: error("Empty source")
             require(body.contentLength() <= max) { "Source is too large" }
